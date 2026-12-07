@@ -50,3 +50,10 @@ resource "aws_secretsmanager_secret_version" "app" {
     WORKOPS_API_CLIENT_SECRET = aws_cognito_user_pool_client.service.client_secret
   })
 }
+
+# Managed Login は App Client ごとにブランディングがないとログイン画面を出さない。購買は Cognito の既定の見た目を使う。
+resource "aws_cognito_managed_login_branding" "web" {
+  user_pool_id                = local.user_pool_id
+  client_id                   = aws_cognito_user_pool_client.web.id
+  use_cognito_provided_values = true
+}
