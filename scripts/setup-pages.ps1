@@ -1,0 +1,29 @@
+# Cloudflare Pages の購買 Web を用意する。手元で一度だけ実行する。
+# 前提: npx wrangler login 済み、aws sso login --profile amazon-connect 済み。
+# Terraform の出力とシークレットは画面に出さず、そのまま wrangler に渡す。
+$ErrorActionPreference = "Stop"
+$root = Split-Path $PSScriptRoot -Parent
+$env:AWS_PROFILE = "amazon-connect"
+
+Push-Location (Join-Path $root "infra/terraform/dev")
+$apiUrl = terraform output -raw api_url
+$domain = terraform output -raw cognito_domain_base_url
+$clientId = terraform output -raw cognito_web_client_id
+$clientSecret = terraform output -raw cognito_web_client_secret
+Pop-Location
+
+Push-Location (Join-Path $root "web")
+npx wrangler pages project create workops-purchase --production-branch dev
+$sessionSecret = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$values = @{
+  API_BASE_URL            = $apiUrl
+  COGNITO_DOMAIN_BASE_URL = $domain
+  COGNITO_CLIENT_ID       = $clientId
+  COGNITO_CLIENT_SECRET   = $clientSecret
+  SESSION_SECRET          = $sessionSecret
+}
+foreach ($name in $values.Keys) {
+  $values[$name] | npx wrangler pages secret put $name --project-name workops-purchase
+}
+Pop-Location
+Write-Host "Cloudflare Pages の workops-purchase を作り、環境変数を入れました。"

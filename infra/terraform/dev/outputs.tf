@@ -21,7 +21,7 @@ output "cognito_web_client_id" {
 }
 
 output "cognito_domain_base_url" {
-  value = data.aws_ssm_parameter.hosted_ui_domain_base_url.value
+  value = nonsensitive(data.aws_ssm_parameter.hosted_ui_domain_base_url.value)
 }
 
 output "cognito_web_client_secret" {

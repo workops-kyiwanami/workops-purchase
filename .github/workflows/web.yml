@@ -2,6 +2,7 @@
 name: web
 
 on:
+  workflow_dispatch:
   pull_request:
     paths: ["web/**", "api/schema.graphql", ".github/workflows/web.yml"]
   push:
