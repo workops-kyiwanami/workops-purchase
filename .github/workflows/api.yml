@@ -1,0 +1,67 @@
+# 購買 API：RSpec → イメージを ECR に push → ECS を更新する。鍵は置かず、OIDC で IAM ロールを引き受ける。
+name: api
+
+on:
+  pull_request:
+    paths: ["api/**", ".github/workflows/api.yml"]
+  push:
+    branches: [dev]
+    paths: ["api/**", ".github/workflows/api.yml"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: api
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: purchase
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -uroot -ppurchase" --health-interval 5s --health-retries 20
+    env:
+      RAILS_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: root
+      DB_PASSWORD: purchase
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          working-directory: api
+          bundler-cache: true
+      - run: bin/rails db:create db:schema:load
+      - run: bundle exec rspec
+      - name: schema.graphql is up to date
+        run: bin/rails graphql:dump && git diff --exit-code schema.graphql
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04-arm
+    environment: dev
+    steps:
+      - uses: actions/checkout@v5
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ap-northeast-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push
+        env:
+          REPOSITORY: ${{ steps.ecr.outputs.registry }}/workops-dev-purchase-api
+        run: |
+          docker build -t "$REPOSITORY:dev" -t "$REPOSITORY:${GITHUB_SHA}" api
+          docker push --all-tags "$REPOSITORY"
+      - name: Roll out
+        run: |
+          aws ecs update-service --cluster workops-dev-purchase-cluster --service workops-dev-purchase-api --force-new-deployment >/dev/null
+          aws ecs wait services-stable --cluster workops-dev-purchase-cluster --services workops-dev-purchase-api
