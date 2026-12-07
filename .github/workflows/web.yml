@@ -34,7 +34,6 @@ jobs:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-24.04
-    environment: dev
     defaults:
       run:
         working-directory: web
