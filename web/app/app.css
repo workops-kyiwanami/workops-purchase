@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  --color-brand-50: #eef6f3;
+  --color-brand-600: #1f6f5c;
+  --color-brand-700: #175a4a;
+}
+
+html,
+body {
+  @apply bg-stone-50 text-stone-900;
+}

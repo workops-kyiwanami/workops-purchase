@@ -21,3 +21,4 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
+/web/app/gql

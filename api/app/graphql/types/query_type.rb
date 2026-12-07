@@ -9,6 +9,7 @@ module Types
     field :purchase_order, PurchaseOrderType do
       argument :id, ID
     end
+    field :inspectable_receipts, [ ReceiptType ], null: false, description: "検収できる入荷（P-06）"
     field :suppliers, [ SupplierType ], null: false do
       argument :active_only, Boolean, required: false, default_value: false
     end
@@ -27,6 +28,15 @@ module Types
     end
 
     def purchase_order(id:) = PurchaseOrder.of_company(current_user.company_id).find_by(id: id)
+
+    # 逆記録でも逆記録済みでもなく、まだ検収していない入荷。
+    def inspectable_receipts
+      Receipt.of_company(current_user.company_id)
+             .where(reversal_of_id: nil, inspected_at: nil)
+             .where.not(id: Receipt.where.not(reversal_of_id: nil).select(:reversal_of_id))
+             .includes(:operator, :reversal, purchase_order_line: [ :arrangement_request, { purchase_order: :supplier } ])
+             .order(:id)
+    end
 
     def suppliers(active_only:)
       suppliers = Supplier.of_company(current_user.company_id).order(:name)

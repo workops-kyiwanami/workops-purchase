@@ -57,6 +57,17 @@ RSpec.describe "入荷と検収" do
     end
   end
 
+  it "検収できる入荷には、逆記録したものと検収済みのものを出さない" do
+    graphql(staff, record, id: order.id, receipts: [ { lineId: line_id, quantity: 1 } ])
+    graphql(staff, record, id: order.id, receipts: [ { lineId: line_id, quantity: 1 } ])
+    first, second = order.receipts.order(:id).to_a
+    Purchasing::ReceiptService.new(manager).reverse(first, reason: "誤記録")
+
+    body = graphql(staff, "{ inspectableReceipts { id quantity supplierName requestTitle } }")
+    expect(body.dig("data", "inspectableReceipts")).to eq([ { "id" => second.id.to_s, "quantity" => 1,
+                                                              "supplierName" => order.supplier.name, "requestTitle" => request_a.title } ])
+  end
+
   it "検収すると資産の候補を WorkOps に送り、二度は検収できない" do
     graphql(staff, record, id: order.id, receipts: [ { lineId: line_id, quantity: 2 } ])
     receipt = order.receipts.first

@@ -1,0 +1,5 @@
+# Cloudflare Pages の設定。シークレット（COGNITO_CLIENT_SECRET・SESSION_SECRET）は wrangler pages secret で入れる。
+name = "workops-purchase"
+pages_build_output_dir = "./build/client"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]

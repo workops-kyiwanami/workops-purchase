@@ -1,0 +1,49 @@
+{
+  "name": "workops-purchase-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run codegen && react-router build",
+    "codegen": "graphql-codegen --config codegen.ts",
+    "dev:pages": "npm run build && wrangler pages dev",
+    "deploy": "wrangler pages deploy",
+    "test": "vitest run",
+    "typecheck": "npm run codegen && react-router typegen && tsc"
+  },
+  "dependencies": {
+    "@react-router/cloudflare": "^8.5.3",
+    "graphql": "^16.15.0",
+    "graphql-request": "^7.4.0",
+    "isbot": "^5.1.36",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/client-preset": "^7.0.1",
+    "@react-router/dev": "^8.5.3",
+    "@tailwindcss/vite": "^4.2.2",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.0.1",
+    "tailwindcss": "^4.2.2",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.1"
+  },
+  "overrides": {
+    "@react-router/cloudflare": {
+      "@cloudflare/workers-types": "$@cloudflare/workers-types"
+    }
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261203.1": true
+  }
+}

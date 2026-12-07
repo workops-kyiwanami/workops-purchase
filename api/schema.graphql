@@ -146,6 +146,11 @@ type Query {
   手配待ち一覧（P-01）
   """
   arrangementRequests: [ArrangementRequest!]!
+
+  """
+  検収できる入荷（P-06）
+  """
+  inspectableReceipts: [Receipt!]!
   purchaseOrder(id: ID!): PurchaseOrder
   purchaseOrders(status: PurchaseOrderStatus, supplierId: ID): [PurchaseOrder!]!
   suppliers(activeOnly: Boolean = false): [Supplier!]!
@@ -161,9 +166,12 @@ type Receipt {
   itemName: String!
   lineId: ID!
   operatorName: String!
+  purchaseOrderId: ID!
   quantity: Int!
   reason: String
   receivedOn: ISO8601Date!
+  requestTitle: String!
+  supplierName: String!
 }
 
 input ReceiptInput {
