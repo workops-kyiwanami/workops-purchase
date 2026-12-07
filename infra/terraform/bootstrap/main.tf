@@ -159,7 +159,9 @@ resource "aws_iam_role_policy" "apply_iam" {
         Action = [
           "iam:CreateRole", "iam:DeleteRole", "iam:UpdateRole", "iam:TagRole", "iam:UntagRole",
           "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:AttachRolePolicy", "iam:DetachRolePolicy",
-          "iam:UpdateAssumeRolePolicy", "iam:PassRole"
+          "iam:UpdateAssumeRolePolicy", "iam:PassRole",
+          "iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies",
+          "iam:ListInstanceProfilesForRole"
         ]
         Resource = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${local.prefix}-*"
       },
