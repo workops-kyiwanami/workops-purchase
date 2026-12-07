@@ -64,7 +64,7 @@ export async function startLogin(request: Request, env: Env): Promise<Response> 
     code_challenge_method: "S256",
   }).toString();
   return redirect(authorize.toString(), {
-    headers: { "Set-Cookie": cookie(LOGIN_COOKIE, await encrypt(login, env.SESSION_SECRET), 600) },
+    headers: { "Set-Cookie": cookie(LOGIN_COOKIE, await encrypt(login, env.SESSION_SECRET), 3600) },
   });
 }
 
@@ -97,8 +97,9 @@ export async function finishLogin(request: Request, env: Env): Promise<Response>
   const raw = readCookie(request, LOGIN_COOKIE);
   const login = raw ? await decrypt<LoginState>(raw, env.SESSION_SECRET) : null;
   const code = url.searchParams.get("code");
+  // ログインの開始から時間がたって控えが切れたときは、ログインをやり直させる。
   if (!login || !code || url.searchParams.get("state") !== login.state) {
-    throw new Response("ログインをやり直してください。", { status: 400 });
+    throw redirect("/login");
   }
   const token = await tokenRequest(env, {
     grant_type: "authorization_code",
