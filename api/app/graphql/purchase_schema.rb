@@ -3,9 +3,6 @@ class PurchaseSchema < GraphQL::Schema
   query Types::QueryType
   mutation Types::MutationType
 
-  max_depth 12
-  max_complexity 300
-
   rescue_from(Purchasing::Error) { |error| raise GraphQL::ExecutionError, error.message }
   rescue_from(ActiveRecord::RecordInvalid) do |error|
     raise GraphQL::ExecutionError, error.record.errors.full_messages.join("、")

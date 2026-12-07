@@ -2,7 +2,6 @@ import { Form, Link } from "react-router";
 import { StatusBadge } from "~/components/status-badge";
 import { buttonClass, Card, cellClass, Field, inputClass, numberCellClass, PageHeader, Table } from "~/components/ui";
 import { graphql } from "~/gql";
-import type { PurchaseOrderStatus } from "~/gql/graphql";
 import { apiClient } from "~/lib/api.server";
 import { date, orderStatuses, orderStatusLabels, yen } from "~/lib/format";
 import type { Route } from "./+types/orders";
@@ -31,14 +30,13 @@ const PurchaseOrdersQuery = graphql(`
   }
 `);
 
-const statuses: readonly string[] = orderStatuses;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const status = url.searchParams.get("status");
   const supplierId = url.searchParams.get("supplierId");
   const data = await apiClient(context).request(PurchaseOrdersQuery, {
-    status: status && statuses.includes(status) ? (status as PurchaseOrderStatus) : null,
+    status: orderStatuses.find((value) => value === status) ?? null,
     supplierId: supplierId || null,
   });
   return { ...data, status, supplierId };
@@ -54,7 +52,7 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
           <Field label="状態">
             <select name="status" defaultValue={status ?? ""} className={inputClass}>
               <option value="">すべて</option>
-              {statuses.map((value) => (
+              {orderStatuses.map((value) => (
                 <option key={value} value={value}>
                   {orderStatusLabels[value]}
                 </option>

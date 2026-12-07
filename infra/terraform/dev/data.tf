@@ -48,8 +48,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "quotes" {
 }
 
 # WorkOps の承認を受け取るキュー。WorkOps は送信だけ、購買は受信と削除だけを持つ。
-resource "aws_sqs_queue" "approval_dlq" {
-  name                      = "${local.prefix}-approval-dlq"
+resource "aws_sqs_queue" "approval_dead_letter" {
+  name                      = "${local.prefix}-approval-dead-letter"
   message_retention_seconds = 1209600
 }
 
@@ -58,19 +58,19 @@ resource "aws_sqs_queue" "approval" {
   visibility_timeout_seconds = 120
   message_retention_seconds  = 1209600
   redrive_policy = jsonencode({
-    deadLetterTargetArn = aws_sqs_queue.approval_dlq.arn
+    deadLetterTargetArn = aws_sqs_queue.approval_dead_letter.arn
     maxReceiveCount     = 5
   })
 }
 
 resource "aws_ssm_parameter" "approval_queue_url" {
-  name  = "${local.ssm}/purchase/approval-queue-url"
+  name  = "${local.parameter_prefix}/purchase/approval-queue-url"
   type  = "String"
   value = aws_sqs_queue.approval.url
 }
 
 resource "aws_ssm_parameter" "approval_queue_arn" {
-  name  = "${local.ssm}/purchase/approval-queue-arn"
+  name  = "${local.parameter_prefix}/purchase/approval-queue-arn"
   type  = "String"
   value = aws_sqs_queue.approval.arn
 }

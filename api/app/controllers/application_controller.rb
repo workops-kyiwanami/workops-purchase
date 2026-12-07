@@ -12,8 +12,8 @@ class ApplicationController < ActionController::API
 
   def authenticate!
     token = request.authorization.to_s[/\ABearer (.+)\z/, 1]
-    claims = token && Cognito::AccessTokenVerifier.default.verify(token)
-    @current_user = claims && CurrentUserResolver.new.resolve(claims)
+    claims = token && Cognito::AccessTokenVerifier.from_env.verify(token)
+    @current_user = claims && UserCopyLoader.new(Workops::ApiClient.from_env).load(claims)
     head :unauthorized unless @current_user
   rescue Cognito::AccessTokenVerifier::InvalidToken
     head :unauthorized

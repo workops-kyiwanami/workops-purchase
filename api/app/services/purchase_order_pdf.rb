@@ -2,7 +2,8 @@ require "prawn/table"
 
 # 発注書の PDF。購買担当がダウンロードして仕入先に送る。
 class PurchaseOrderPdf
-  FONT_PATH = ENV.fetch("PDF_FONT_PATH", "/usr/share/fonts/opentype/ipaexfont-gothic/ipaexg.ttf")
+  # Debian の fonts-ipaexfont-gothic が入れる IPAex ゴシック。
+  FONT_PATH = "/usr/share/fonts/opentype/ipaexfont-gothic/ipaexg.ttf"
   TAX_LABELS = { "standard" => "10%", "reduced" => "8%（軽減）", "exempt" => "非課税" }.freeze
 
   def initialize(order)

@@ -24,13 +24,11 @@ class PurchaseOrder < ApplicationRecord
     lines.group_by(&:tax_category).map do |category, category_lines|
       subtotal = category_lines.sum(&:amount)
       rate = PurchaseOrderLine::TAX_RATES.fetch(category)
-      { tax_category: category, rate_percent: rate, subtotal: subtotal, tax: subtotal * rate / 100 }
+      { tax_category: category, subtotal: subtotal, tax: subtotal * rate / 100 }
     end
   end
 
-  def subtotal = lines.sum(&:amount)
-  def total_tax = tax_summary.sum { |row| row[:tax] }
-  def total = subtotal + total_tax
+  def total = lines.sum(&:amount) + tax_summary.sum { |row| row[:tax] }
 
   def snapshot
     {

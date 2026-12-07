@@ -5,8 +5,8 @@ module Cognito
   class AccessTokenVerifier
     class InvalidToken < StandardError; end
 
-    def self.default
-      region = ENV.fetch("AWS_REGION", "ap-northeast-1")
+    def self.from_env
+      region = ENV.fetch("AWS_REGION")
       new(issuer: "https://cognito-idp.#{region}.amazonaws.com/#{ENV.fetch('COGNITO_USER_POOL_ID')}",
           client_id: ENV.fetch("COGNITO_WEB_CLIENT_ID"))
     end
@@ -23,8 +23,8 @@ module Cognito
       raise InvalidToken, "unexpected client" unless claims["client_id"] == @client_id
 
       claims
-    rescue JWT::DecodeError => e
-      raise InvalidToken, e.message
+    rescue JWT::DecodeError => error
+      raise InvalidToken, error.message
     end
 
     private

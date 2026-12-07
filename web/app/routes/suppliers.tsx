@@ -74,7 +74,7 @@ export default function Suppliers({ loaderData, actionData }: Route.ComponentPro
           <Field label="登録番号" hint="T と13桁の数字">
             <input name="registrationNumber" pattern="T\d{13}" className={inputClass} />
           </Field>
-          <button type="submit" className={buttonClass()}>
+          <button type="submit" className={buttonClass("primary")}>
             登録
           </button>
         </Form>
@@ -87,8 +87,14 @@ export default function Suppliers({ loaderData, actionData }: Route.ComponentPro
                 <Form method="post" className="grid items-end gap-2 md:grid-cols-[2fr_2fr_auto_auto]">
                   <input type="hidden" name="intent" value="update" />
                   <input type="hidden" name="id" value={supplier.id} />
-                  <input name="name" required defaultValue={supplier.name} aria-label="名称" className={inputClass} />
-                  <input name="registrationNumber" pattern="T\d{13}" defaultValue={supplier.registrationNumber ?? ""} aria-label="登録番号" className={inputClass} />
+                  <label>
+                    <span className="sr-only">名称</span>
+                    <input name="name" required defaultValue={supplier.name} className={inputClass} />
+                  </label>
+                  <label>
+                    <span className="sr-only">登録番号</span>
+                    <input name="registrationNumber" pattern="T\d{13}" defaultValue={supplier.registrationNumber ?? ""} className={inputClass} />
+                  </label>
                   <label className="flex items-center gap-1 text-sm">
                     <input type="checkbox" name="isActive" defaultChecked={supplier.isActive} className="size-4 accent-brand-600" />
                     有効

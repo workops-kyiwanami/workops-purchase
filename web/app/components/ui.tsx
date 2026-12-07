@@ -32,7 +32,7 @@ const buttonStyles = {
   danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50",
 } as const;
 
-export function buttonClass(kind: keyof typeof buttonStyles = "primary"): string {
+export function buttonClass(kind: keyof typeof buttonStyles): string {
   return `inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:opacity-50 ${buttonStyles[kind]}`;
 }
 
@@ -64,9 +64,9 @@ export function Table({ head, children, empty }: { head: string[]; children: Rea
       <table className="w-full text-left text-sm">
         <thead className="border-b border-stone-200 text-xs text-stone-500">
           <tr>
-            {head.map((h) => (
-              <th key={h} scope="col" className="px-2 py-2 font-medium">
-                {h}
+            {head.map((heading) => (
+              <th key={heading} scope="col" className="px-2 py-2 font-medium">
+                {heading}
               </th>
             ))}
           </tr>

@@ -1,10 +1,8 @@
 type ArrangementRequest {
   approvedAt: ISO8601DateTime
-  content: String
   id: ID!
   purchaseStatus: PurchaseStatus!
   relatedAssetCode: String
-  relatedAssetName: String
 
   """
   WorkOps の申請ID
@@ -28,15 +26,15 @@ scalar ISO8601DateTime @specifiedBy(url: "https://tools.ietf.org/html/rfc3339")
 type Mutation {
   cancelPurchaseOrder(id: ID!, reason: String!): PurchaseOrder!
   completeDelivery(id: ID!, reason: String!): PurchaseOrder!
-  createPurchaseOrder(lines: [PurchaseOrderLineInput!]!, quoteAmount: Int, supplierId: ID!): PurchaseOrder!
-  createSupplier(name: String!, registrationNumber: String): Supplier!
+  createPurchaseOrder(lines: [PurchaseOrderLineInput!]!, quoteAmount: Int = null, supplierId: ID!): PurchaseOrder!
+  createSupplier(name: String!, registrationNumber: String = null): Supplier!
   inspectReceipts(receiptIds: [ID!]!): [Receipt!]!
   placePurchaseOrder(id: ID!): PurchaseOrder!
   receiveAllRemaining(purchaseOrderId: ID!, receivedOn: ISO8601Date!): PurchaseOrder!
   recordReceipts(purchaseOrderId: ID!, receipts: [ReceiptInput!]!, receivedOn: ISO8601Date!): PurchaseOrder!
   reverseReceipt(reason: String!, receiptId: ID!): Receipt!
-  updatePurchaseOrder(id: ID!, lines: [PurchaseOrderLineInput!]!, quoteAmount: Int, reason: String!, supplierId: ID!): PurchaseOrder!
-  updateSupplier(id: ID!, isActive: Boolean!, name: String!, registrationNumber: String): Supplier!
+  updatePurchaseOrder(id: ID!, lines: [PurchaseOrderLineInput!]!, quoteAmount: Int = null, reason: String!, supplierId: ID!): PurchaseOrder!
+  updateSupplier(id: ID!, isActive: Boolean!, name: String!, registrationNumber: String = null): Supplier!
 }
 
 type PurchaseOrder {
@@ -49,11 +47,9 @@ type PurchaseOrder {
   quoteAmount: Int
   receipts: [Receipt!]!
   status: PurchaseOrderStatus!
-  subtotal: Int!
   supplier: Supplier!
   taxSummary: [TaxSummary!]!
   total: Int!
-  totalTax: Int!
   version: Int!
   versions: [PurchaseOrderVersion!]!
 }
@@ -152,19 +148,17 @@ type Query {
   """
   inspectableReceipts: [Receipt!]!
   purchaseOrder(id: ID!): PurchaseOrder
-  purchaseOrders(status: PurchaseOrderStatus, supplierId: ID): [PurchaseOrder!]!
+  purchaseOrders(status: PurchaseOrderStatus = null, supplierId: ID = null): [PurchaseOrder!]!
   suppliers(activeOnly: Boolean = false): [Supplier!]!
   viewer: Viewer!
 }
 
 type Receipt {
-  createdAt: ISO8601DateTime!
   id: ID!
   inspectedAt: ISO8601DateTime
   isReversal: Boolean!
   isReversed: Boolean!
   itemName: String!
-  lineId: ID!
   operatorName: String!
   purchaseOrderId: ID!
   quantity: Int!
@@ -204,14 +198,12 @@ enum TaxCategory {
 }
 
 type TaxSummary {
-  ratePercent: Int!
   subtotal: Int!
   tax: Int!
   taxCategory: TaxCategory!
 }
 
 type Viewer {
-  email: String!
   isManager: Boolean!
   name: String!
 }

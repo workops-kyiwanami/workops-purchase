@@ -8,7 +8,7 @@ module Workops
     class Error < StandardError; end
     class NotFound < Error; end
 
-    def self.default
+    def self.from_env
       new(
         base_url: ENV.fetch("WORKOPS_API_BASE_URL"),
         token_url: "#{ENV.fetch('COGNITO_DOMAIN_BASE_URL')}/oauth2/token",

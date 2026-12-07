@@ -63,7 +63,7 @@ RSpec.describe "入荷と検収" do
     first, second = order.receipts.order(:id).to_a
     Purchasing::ReceiptService.new(manager).reverse(first, reason: "誤記録")
 
-    body = graphql(staff, "{ inspectableReceipts { id quantity supplierName requestTitle } }")
+    body = graphql(staff, "{ inspectableReceipts { id quantity supplierName requestTitle } }", {})
     expect(body.dig("data", "inspectableReceipts")).to eq([ { "id" => second.id.to_s, "quantity" => 1,
                                                               "supplierName" => order.supplier.name, "requestTitle" => request_a.title } ])
   end

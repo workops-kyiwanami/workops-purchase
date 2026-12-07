@@ -1,4 +1,4 @@
-import { logout } from "~/lib/auth.server";
+import { logout } from "~/lib/login.server";
 import { getEnv } from "~/lib/context";
 import type { Route } from "./+types/logout";
 

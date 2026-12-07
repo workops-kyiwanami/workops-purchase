@@ -49,7 +49,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
 
 export async function action({ params, request, context }: Route.ActionArgs) {
   const form = await request.formData();
-  const receivedOn = String(form.get("receivedOn") ?? today());
+  const receivedOn = String(form.get("receivedOn"));
   const client = apiClient(context);
   const result =
     form.get("intent") === "all"
@@ -58,10 +58,10 @@ export async function action({ params, request, context }: Route.ActionArgs) {
           client.request(RecordReceiptsMutation, {
             id: params.id,
             receivedOn,
-            receipts: form
-              .getAll("lineId")
-              .map((lineId, i) => ({ lineId: String(lineId), quantity: Number(form.getAll("quantity")[i] || 0) }))
-              .filter((receipt) => Number.isInteger(receipt.quantity) && receipt.quantity > 0),
+            // 入荷数は明細ごとに「quantity-明細ID」で届く。残りのない明細は入力欄を出さないため届かない。
+            receipts: [...form.entries()]
+              .filter(([name, value]) => name.startsWith("quantity-") && Number(value) > 0)
+              .map(([name, value]) => ({ lineId: name.slice("quantity-".length), quantity: Number(value) })),
           }),
         );
   if (!result.ok) return { error: result.error };
@@ -94,24 +94,27 @@ export default function OrderReceipts({ loaderData, actionData }: Route.Componen
                   <td className={numberCellClass}>{line.receivedQuantity}</td>
                   <td className={numberCellClass}>{line.remainingQuantity}</td>
                   <td className={cellClass}>
-                    <input type="hidden" name="lineId" value={line.id} />
-                    <input
-                      name="quantity"
-                      type="number"
-                      min={0}
-                      max={line.remainingQuantity}
-                      defaultValue={0}
-                      disabled={line.remainingQuantity === 0}
-                      aria-label={`${line.itemName}の今回の入荷数`}
-                      className={`${inputClass} w-24`}
-                    />
+                    {line.remainingQuantity > 0 && (
+                      <label>
+                        <span className="sr-only">{line.itemName}の今回の入荷数</span>
+                        <input
+                          name={`quantity-${line.id}`}
+                          type="number"
+                          min={0}
+                          max={line.remainingQuantity}
+                          step={1}
+                          defaultValue={0}
+                          className={`${inputClass} w-24`}
+                        />
+                      </label>
+                    )}
                   </td>
                 </tr>
               ))}
             </Table>
           </Card>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" name="intent" value="record" className={buttonClass()}>
+            <button type="submit" name="intent" value="record" className={buttonClass("primary")}>
               入荷を登録する
             </button>
             <button type="submit" name="intent" value="all" className={buttonClass("secondary")}>

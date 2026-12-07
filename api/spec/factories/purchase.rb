@@ -5,7 +5,7 @@ FactoryBot.define do
     name { "北浜 購買担当" }
     email { "staff@example.test" }
     permission_set_codes { [ User::STAFF ] }
-    synced_at { Time.current }
+    copied_at { Time.current }
 
     trait :manager do
       name { "北浜 購買管理者" }

@@ -17,13 +17,10 @@ const OrderDetailQuery = graphql(`
       version
       quoteAmount
       hasQuoteFile
-      subtotal
-      totalTax
       total
       orderedAt
       supplier {
         name
-        registrationNumber
       }
       lines {
         id
@@ -178,7 +175,7 @@ export default function OrderDetail({ loaderData, actionData }: Route.ComponentP
             {order.status === "DRAFT" && (
               <Form method="post">
                 <input type="hidden" name="intent" value="place" />
-                <button type="submit" disabled={busy} className={buttonClass()}>
+                <button type="submit" disabled={busy} className={buttonClass("primary")}>
                   発注する
                 </button>
               </Form>
@@ -271,8 +268,8 @@ export default function OrderDetail({ loaderData, actionData }: Route.ComponentP
       <Card title="版と操作の履歴">
         <Table head={["日時", "内容", "操作者", "理由"]}>
           {[
-            ...order.versions.map((v) => ({ at: v.createdAt, label: `第${v.version}版`, operator: v.operatorName, reason: v.reason })),
-            ...order.events.map((e) => ({ at: e.createdAt, label: e.kind === "cancel" ? "取消" : "納入完了", operator: e.operatorName, reason: e.reason })),
+            ...order.versions.map((version) => ({ at: version.createdAt, label: `第${version.version}版`, operator: version.operatorName, reason: version.reason })),
+            ...order.events.map((event) => ({ at: event.createdAt, label: event.kind === "cancel" ? "取消" : "納入完了", operator: event.operatorName, reason: event.reason })),
           ]
             .sort((a, b) => String(a.at).localeCompare(String(b.at)))
             .map((row) => (

@@ -1,4 +1,4 @@
-import { startLogin } from "~/lib/auth.server";
+import { startLogin } from "~/lib/login.server";
 import { getEnv } from "~/lib/context";
 import type { Route } from "./+types/login";
 

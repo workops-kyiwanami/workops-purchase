@@ -19,7 +19,7 @@ interface LoginState {
   returnTo: string;
 }
 
-export interface Auth {
+export interface Authentication {
   accessToken: string;
   setCookie?: string;
 }
@@ -38,7 +38,7 @@ function cookie(name: string, value: string, maxAge: number): string {
 }
 
 function callbackUrl(request: Request): string {
-  return new URL("/auth/callback", request.url).toString();
+  return new URL("/login/callback", request.url).toString();
 }
 
 /** 戻り先は同じサイトのパスだけにする（外部への転送を防ぐ）。 */
@@ -68,7 +68,14 @@ export async function startLogin(request: Request, env: Env): Promise<Response> 
   });
 }
 
-async function tokenRequest(env: Env, body: Record<string, string>): Promise<Session | null> {
+interface TokenResponse {
+  access_token: string;
+  refresh_token?: string;
+  expires_in: number;
+}
+
+/** Cognito のトークンエンドポイントを呼ぶ。失敗したら null。 */
+async function tokenRequest(env: Env, body: Record<string, string>): Promise<TokenResponse | null> {
   const response = await fetch(new URL("/oauth2/token", env.COGNITO_DOMAIN_BASE_URL), {
     method: "POST",
     headers: {
@@ -78,12 +85,11 @@ async function tokenRequest(env: Env, body: Record<string, string>): Promise<Ses
     body: new URLSearchParams(body),
   });
   if (!response.ok) return null;
-  const token = (await response.json()) as { access_token: string; refresh_token?: string; expires_in: number };
-  return {
-    accessToken: token.access_token,
-    refreshToken: token.refresh_token ?? body.refresh_token ?? "",
-    expiresAt: Math.floor(Date.now() / 1000) + token.expires_in,
-  };
+  return (await response.json()) as TokenResponse;
+}
+
+function expiresAt(token: TokenResponse): number {
+  return Math.floor(Date.now() / 1000) + token.expires_in;
 }
 
 export async function finishLogin(request: Request, env: Env): Promise<Response> {
@@ -94,13 +100,14 @@ export async function finishLogin(request: Request, env: Env): Promise<Response>
   if (!login || !code || url.searchParams.get("state") !== login.state) {
     throw new Response("ログインをやり直してください。", { status: 400 });
   }
-  const session = await tokenRequest(env, {
+  const token = await tokenRequest(env, {
     grant_type: "authorization_code",
     code,
     redirect_uri: callbackUrl(request),
     code_verifier: login.codeVerifier,
   });
-  if (!session) throw new Response("ログインに失敗しました。", { status: 400 });
+  if (!token?.refresh_token) throw new Response("ログインに失敗しました。", { status: 400 });
+  const session = { accessToken: token.access_token, refreshToken: token.refresh_token, expiresAt: expiresAt(token) };
 
   const headers = new Headers();
   headers.append("Set-Cookie", await sessionCookie(session, env));
@@ -112,21 +119,23 @@ async function sessionCookie(session: Session, env: Env): Promise<string> {
   return cookie(SESSION_COOKIE, await encrypt(session, env.SESSION_SECRET), 60 * 60 * 24 * 30);
 }
 
-export function needsRefresh(session: Session, nowSeconds = Math.floor(Date.now() / 1000)): boolean {
+export function needsRefresh(session: Session, nowSeconds: number): boolean {
   return session.expiresAt - REFRESH_MARGIN_SECONDS <= nowSeconds;
 }
 
 /** ログインしていなければログインへ転送する。期限が近ければリフレッシュトークンで取り直す。 */
-export async function requireAuth(request: Request, env: Env): Promise<Auth> {
+export async function requireLogin(request: Request, env: Env): Promise<Authentication> {
   const url = new URL(request.url);
   const toLogin = () => redirect(`/login?returnTo=${encodeURIComponent(url.pathname + url.search)}`);
   const raw = readCookie(request, SESSION_COOKIE);
   const session = raw ? await decrypt<Session>(raw, env.SESSION_SECRET) : null;
   if (!session) throw toLogin();
-  if (!needsRefresh(session)) return { accessToken: session.accessToken };
+  if (!needsRefresh(session, Math.floor(Date.now() / 1000))) return { accessToken: session.accessToken };
 
-  const refreshed = await tokenRequest(env, { grant_type: "refresh_token", refresh_token: session.refreshToken });
-  if (!refreshed) throw toLogin();
+  // Cognito はリフレッシュでは新しいリフレッシュトークンを返さないため、元のものを使い続ける。
+  const token = await tokenRequest(env, { grant_type: "refresh_token", refresh_token: session.refreshToken });
+  if (!token) throw toLogin();
+  const refreshed = { accessToken: token.access_token, refreshToken: session.refreshToken, expiresAt: expiresAt(token) };
   return { accessToken: refreshed.accessToken, setCookie: await sessionCookie(refreshed, env) };
 }
 

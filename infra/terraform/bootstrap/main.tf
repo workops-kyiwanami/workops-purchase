@@ -32,15 +32,15 @@ variable "create_github_oidc_provider" {
 data "aws_caller_identity" "current" {}
 
 locals {
-  prefix     = "workops-${var.stage}-purchase"
-  oidc_url   = "token.actions.githubusercontent.com"
-  oidc_arn   = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/${local.oidc_url}"
-  repo_claim = "repo:${var.github_repository}"
-  state_name = "${local.prefix}-tfstate-${data.aws_caller_identity.current.account_id}"
+  prefix           = "workops-${var.stage}-purchase"
+  oidc_url         = "token.actions.githubusercontent.com"
+  oidc_arn         = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/${local.oidc_url}"
+  repository_claim = "repo:${var.github_repository}"
+  state_bucket     = "${local.prefix}-tfstate-${data.aws_caller_identity.current.account_id}"
 }
 
 resource "aws_s3_bucket" "state" {
-  bucket = local.state_name
+  bucket = local.state_bucket
 }
 
 resource "aws_s3_bucket_versioning" "state" {
@@ -89,7 +89,7 @@ data "aws_iam_policy_document" "plan_trust" {
     condition {
       test     = "StringLike"
       variable = "${local.oidc_url}:sub"
-      values   = ["${local.repo_claim}:pull_request", "${local.repo_claim}:ref:refs/heads/${var.stage}"]
+      values   = ["${local.repository_claim}:pull_request", "${local.repository_claim}:ref:refs/heads/${var.stage}"]
     }
   }
 }
@@ -109,7 +109,7 @@ data "aws_iam_policy_document" "apply_trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_url}:sub"
-      values   = ["${local.repo_claim}:ref:refs/heads/${var.stage}"]
+      values   = ["${local.repository_claim}:ref:refs/heads/${var.stage}"]
     }
   }
 }

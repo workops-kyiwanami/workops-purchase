@@ -4,7 +4,7 @@ module Mutations
     type [ Types::ReceiptType ]
 
     def resolve(receipt_ids:)
-      Purchasing::InspectionService.new(current_user).inspect_receipts(receipt_ids.map(&:to_i))
+      Purchasing::InspectionService.new(current_user, Workops::ApiClient.from_env).inspect_receipts(receipt_ids.map(&:to_i))
     end
   end
 end

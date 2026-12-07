@@ -14,6 +14,6 @@ module Mutations
       PurchaseOrder.of_company(current_user.company_id).find_by(id: id) or raise Purchasing::NotFound, "発注が見つかりません。"
     end
 
-    def line_params(lines) = lines.map(&:to_h)
+    def line_attributes(lines) = lines.map(&:to_h)
   end
 end

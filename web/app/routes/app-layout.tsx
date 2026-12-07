@@ -1,10 +1,10 @@
 import { Form, NavLink, Outlet } from "react-router";
 import { graphql } from "~/gql";
 import { apiClient } from "~/lib/api.server";
-import { authMiddleware } from "~/lib/auth-middleware.server";
+import { loginMiddleware } from "~/lib/login-middleware.server";
 import type { Route } from "./+types/app-layout";
 
-export const middleware: Route.MiddlewareFunction[] = [authMiddleware];
+export const middleware: Route.MiddlewareFunction[] = [loginMiddleware];
 
 const ViewerQuery = graphql(`
   query Viewer {
@@ -39,7 +39,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
           <p className="text-lg font-bold text-brand-700">購買</p>
           <p className="text-xs text-stone-500">WorkOps Platform</p>
         </div>
-        <nav aria-label="メニュー" className="flex gap-1 px-2 pb-3 md:block md:space-y-1">
+        <nav className="flex gap-1 px-2 pb-3 md:block md:space-y-1">
           {navItems.map((item) => (
             <NavLink key={item.to} to={item.to} className={navClass}>
               {item.label}

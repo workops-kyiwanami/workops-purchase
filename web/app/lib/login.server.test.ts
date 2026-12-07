@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsRefresh, safeReturnTo } from "./auth.server";
+import { needsRefresh, safeReturnTo } from "./login.server";
 import { decrypt, encrypt } from "./crypto.server";
 
 describe("ログインのセッション", () => {

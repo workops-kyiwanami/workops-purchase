@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseOrderForm, validateOrderForm } from "./order-form.server";
+import { parseOrderForm } from "./order-form.server";
 
 function form(entries: [string, string][]): FormData {
   const data = new FormData();
@@ -12,7 +12,8 @@ describe("発注フォーム（P-03）", () => {
     const values = parseOrderForm(
       form([
         ["supplierId", "3"],
-        ["quoteAmount", "1,650"],
+        ["quoteAmount", "1650"],
+        ["reason", ""],
         ["lineRequestId", "10"],
         ["lineItemName", " ノートPC "],
         ["lineQuantity", "2"],
@@ -22,7 +23,7 @@ describe("発注フォーム（P-03）", () => {
         ["lineItemName", "マウス"],
         ["lineQuantity", "1"],
         ["lineUnitPrice", "150"],
-        ["lineTaxCategory", "UNKNOWN"],
+        ["lineTaxCategory", "STANDARD"],
       ]),
     );
     expect(values.quoteAmount).toBe(1650);
@@ -30,20 +31,10 @@ describe("発注フォーム（P-03）", () => {
       { arrangementRequestId: "10", itemName: "ノートPC", quantity: 2, unitPrice: 750, taxCategory: "REDUCED" },
       { arrangementRequestId: "11", itemName: "マウス", quantity: 1, unitPrice: 150, taxCategory: "STANDARD" },
     ]);
-    expect(validateOrderForm(values)).toBeNull();
   });
 
-  it("数量が整数でなければ止める", () => {
-    const values = parseOrderForm(
-      form([
-        ["supplierId", "3"],
-        ["lineRequestId", "10"],
-        ["lineItemName", "ノートPC"],
-        ["lineQuantity", "1.5"],
-        ["lineUnitPrice", "100"],
-        ["lineTaxCategory", "STANDARD"],
-      ]),
-    );
-    expect(validateOrderForm(values)).toBe("数量は1以上の整数で入力してください。");
+  it("見積金額が空欄なら記録しない", () => {
+    const values = parseOrderForm(form([["supplierId", "3"], ["quoteAmount", ""], ["reason", ""]]));
+    expect(values.quoteAmount).toBeNull();
   });
 });

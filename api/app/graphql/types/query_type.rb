@@ -3,8 +3,8 @@ module Types
     field :viewer, ViewerType, null: false
     field :arrangement_requests, [ ArrangementRequestType ], null: false, description: "手配待ち一覧（P-01）"
     field :purchase_orders, [ PurchaseOrderType ], null: false do
-      argument :status, PurchaseOrderStatusType, required: false
-      argument :supplier_id, ID, required: false
+      argument :status, PurchaseOrderStatusType, required: false, default_value: nil
+      argument :supplier_id, ID, required: false, default_value: nil
     end
     field :purchase_order, PurchaseOrderType do
       argument :id, ID
@@ -20,7 +20,7 @@ module Types
       ArrangementRequest.of_company(current_user.company_id).awaiting.order(:approved_at, :id)
     end
 
-    def purchase_orders(status: nil, supplier_id: nil)
+    def purchase_orders(status:, supplier_id:)
       orders = PurchaseOrder.of_company(current_user.company_id).includes(:supplier, lines: :receipts).order(id: :desc)
       orders = orders.where(status: status) if status
       orders = orders.where(supplier_id: supplier_id) if supplier_id

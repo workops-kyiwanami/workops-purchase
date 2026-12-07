@@ -13,7 +13,7 @@ module Purchasing
         order.save!
         record_version(order, "作成")
       end
-      sync_statuses(order)
+      notify_statuses(order)
       order
     end
 
@@ -31,7 +31,7 @@ module Purchasing
         order.save!
         record_version(order, reason)
       end
-      sync_statuses(order, extra: before)
+      notify_statuses(order, extra: before)
       order
     end
 
@@ -39,7 +39,7 @@ module Purchasing
       raise Error, "作成中の発注だけを発注できます。" unless order.draft?
 
       order.update!(status: PurchaseOrder::ORDERED, ordered_at: Time.current)
-      sync_statuses(order)
+      notify_statuses(order)
       order
     end
 
@@ -72,7 +72,7 @@ module Purchasing
         order.events.create!(company_id: order.company_id, kind: kind, reason: reason, operator: @user)
         yield
       end
-      sync_statuses(order)
+      notify_statuses(order)
       order
     end
 
@@ -101,9 +101,9 @@ module Purchasing
                              reason: reason, operator: @user, created_at: Time.current)
     end
 
-    def sync_statuses(order, extra: [])
+    def notify_statuses(order, extra: [])
       (order.lines.reload.map(&:arrangement_request) + extra).uniq.each do |request|
-        SyncPurchaseStatusJob.perform_later(request.id)
+        NotifyPurchaseStatusJob.perform_later(request.id)
       end
     end
   end

@@ -11,8 +11,6 @@ module Types
     field :events, [ PurchaseOrderEventType ], null: false
     field :receipts, [ ReceiptType ], null: false
     field :tax_summary, [ TaxSummaryType ], null: false
-    field :subtotal, Integer, null: false
-    field :total_tax, Integer, null: false
     field :total, Integer, null: false
     field :ordered_at, GraphQL::Types::ISO8601DateTime
     field :created_at, GraphQL::Types::ISO8601DateTime, null: false

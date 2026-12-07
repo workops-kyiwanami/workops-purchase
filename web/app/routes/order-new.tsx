@@ -3,7 +3,7 @@ import { OrderForm } from "~/components/order-form";
 import { PageHeader } from "~/components/ui";
 import { graphql } from "~/gql";
 import { apiClient, mutate } from "~/lib/api.server";
-import { parseOrderForm, uploadQuoteFile, validateOrderForm } from "~/lib/order-form.server";
+import { parseOrderForm, uploadQuoteFile } from "~/lib/order-form.server";
 import type { Route } from "./+types/order-new";
 
 // P-03 発注の作成。手配待ち一覧で選んだ申請を明細にする。
@@ -32,14 +32,12 @@ const CreatePurchaseOrderMutation = graphql(`
 export async function loader({ request, context }: Route.LoaderArgs) {
   const selected = new URL(request.url).searchParams.getAll("requests");
   const data = await apiClient(context).request(NewOrderQuery);
-  const requests = data.arrangementRequests.filter((r) => selected.length === 0 || selected.includes(r.id));
+  const requests = data.arrangementRequests.filter((request) => selected.includes(request.id));
   return { requests, suppliers: data.suppliers };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
   const values = parseOrderForm(await request.formData());
-  const invalid = validateOrderForm(values);
-  if (invalid) return { error: invalid };
 
   const result = await mutate(() =>
     apiClient(context).request(CreatePurchaseOrderMutation, {
@@ -60,7 +58,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function OrderNew({ loaderData, actionData }: Route.ComponentProps) {
   const { requests, suppliers } = loaderData;
   if (requests.length === 0) {
-    return <PageHeader title="発注の作成" description="手配待ちの申請がありません。手配待ち一覧から申請を選んでください。" />;
+    return <PageHeader title="発注の作成" description="手配待ち一覧で申請を選んでください。" />;
   }
   return (
     <>
@@ -69,7 +67,7 @@ export default function OrderNew({ loaderData, actionData }: Route.ComponentProp
         mode="create"
         suppliers={suppliers}
         requests={requests}
-        defaultLines={requests.map((r) => ({ arrangementRequestId: r.id, itemName: "", quantity: 1, unitPrice: 0, taxCategory: "STANDARD" }))}
+        defaultLines={requests.map((request) => ({ arrangementRequestId: request.id, itemName: "", quantity: 1, unitPrice: 0, taxCategory: "STANDARD" }))}
         error={actionData?.error}
         cancelTo="/arrangements"
       />

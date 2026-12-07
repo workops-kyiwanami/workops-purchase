@@ -26,17 +26,18 @@ module AuthHelper
     end
   end
 
-  def access_token_for(user, client_id: WEB_CLIENT_ID, auth_time: 1.hour.ago)
+  def access_token_for(user, client_id)
+    auth_time = 1.hour.ago
     claims = { sub: user.cognito_sub, iss: ISSUER, token_use: "access", client_id: client_id,
                auth_time: auth_time.to_i, iat: auth_time.to_i, exp: 1.hour.from_now.to_i }
     JWT.encode(claims, JWK.signing_key, "RS256", kid: JWK.kid)
   end
 
   def auth_headers(user)
-    { "Authorization" => "Bearer #{access_token_for(user)}" }
+    { "Authorization" => "Bearer #{access_token_for(user, WEB_CLIENT_ID)}" }
   end
 
-  def graphql(user, query, variables = {})
+  def graphql(user, query, variables)
     post "/graphql", params: { query: query, variables: variables }.to_json,
                      headers: auth_headers(user).merge("Content-Type" => "application/json")
     response.parsed_body

@@ -1,14 +1,16 @@
-export const taxCategories = ["STANDARD", "REDUCED", "EXEMPT"] as const;
-export const orderStatuses = ["DRAFT", "ORDERED", "COMPLETED", "CANCELLED"] as const;
+import type { PurchaseOrderStatus, TaxCategory } from "~/gql/graphql";
 
-export const orderStatusLabels: Record<string, string> = {
+export const taxCategories: TaxCategory[] = ["STANDARD", "REDUCED", "EXEMPT"];
+export const orderStatuses: PurchaseOrderStatus[] = ["DRAFT", "ORDERED", "COMPLETED", "CANCELLED"];
+
+export const orderStatusLabels: Record<PurchaseOrderStatus, string> = {
   DRAFT: "作成中",
   ORDERED: "発注済",
   COMPLETED: "完了",
   CANCELLED: "取消",
 };
 
-export const taxCategoryLabels: Record<string, string> = {
+export const taxCategoryLabels: Record<TaxCategory, string> = {
   STANDARD: "10%",
   REDUCED: "8%（軽減）",
   EXEMPT: "非課税",

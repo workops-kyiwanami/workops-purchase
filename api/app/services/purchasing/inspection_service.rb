@@ -1,7 +1,7 @@
 module Purchasing
   # 検収。入荷をまとめて検収し、資産の候補として WorkOps の受け入れ待ちに送る。
   class InspectionService
-    def initialize(user, api_client: Workops::ApiClient.default)
+    def initialize(user, api_client)
       @user = user
       @api_client = api_client
     end

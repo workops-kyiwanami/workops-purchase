@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Form, Link } from "react-router";
 import { buttonClass, Card, ErrorMessage, Field, inputClass } from "~/components/ui";
-import { taxCategoryLabels, yen } from "~/lib/format";
+import type { TaxCategory } from "~/gql/graphql";
+import { taxCategories, taxCategoryLabels, yen } from "~/lib/format";
 
 export interface RequestOption {
   id: string;
@@ -14,7 +15,7 @@ export interface LineValue {
   itemName: string;
   quantity: number | string;
   unitPrice: number | string;
-  taxCategory: string;
+  taxCategory: TaxCategory;
 }
 
 interface Props {
@@ -28,7 +29,7 @@ interface Props {
   cancelTo: string;
 }
 
-const taxRates: Record<string, number> = { STANDARD: 10, REDUCED: 8, EXEMPT: 0 };
+const taxRates: Record<TaxCategory, number> = { STANDARD: 10, REDUCED: 8, EXEMPT: 0 };
 
 function amount(line: LineValue): number {
   const quantity = Number(line.quantity);
@@ -40,14 +41,14 @@ function amount(line: LineValue): number {
 export function OrderForm({ mode, suppliers, requests, defaultSupplierId, defaultQuoteAmount, defaultLines, error, cancelTo }: Props) {
   const [lines, setLines] = useState<LineValue[]>(defaultLines);
   const update = (index: number, patch: Partial<LineValue>) =>
-    setLines((current) => current.map((line, i) => (i === index ? { ...line, ...patch } : line)));
+    setLines((current) => current.map((line, lineIndex) => (lineIndex === index ? { ...line, ...patch } : line)));
   const addLine = () =>
     setLines((current) => [
       ...current,
-      { arrangementRequestId: requests[0]?.id ?? "", itemName: "", quantity: 1, unitPrice: 0, taxCategory: "STANDARD" },
+      { arrangementRequestId: requests[0].id, itemName: "", quantity: 1, unitPrice: 0, taxCategory: "STANDARD" },
     ]);
 
-  const subtotals = Object.keys(taxRates).map((category) => {
+  const subtotals = taxCategories.map((category) => {
     const subtotal = lines.filter((line) => line.taxCategory === category).reduce((sum, line) => sum + amount(line), 0);
     return { category, subtotal, tax: Math.floor((subtotal * taxRates[category]) / 100) };
   });
@@ -71,7 +72,7 @@ export function OrderForm({ mode, suppliers, requests, defaultSupplierId, defaul
             </select>
           </Field>
           <Field label="採用した見積の金額（円）">
-            <input name="quoteAmount" inputMode="numeric" defaultValue={defaultQuoteAmount ?? ""} className={inputClass} />
+            <input name="quoteAmount" type="number" min={0} step={1} defaultValue={defaultQuoteAmount ?? ""} className={inputClass} />
           </Field>
           <Field label="見積書" hint={mode === "edit" ? "選ぶと見積書を差し替えます。" : undefined}>
             <input type="file" name="quoteFile" accept=".pdf,image/*" className="block w-full text-sm" />
@@ -85,7 +86,7 @@ export function OrderForm({ mode, suppliers, requests, defaultSupplierId, defaul
             <fieldset key={index} className="grid gap-3 rounded-md border border-stone-200 p-3 md:grid-cols-[2fr_2fr_1fr_1fr_1fr_auto]">
               <legend className="sr-only">明細 {index + 1}</legend>
               <Field label="申請">
-                <select name="lineRequestId" value={line.arrangementRequestId} onChange={(e) => update(index, { arrangementRequestId: e.target.value })} className={inputClass}>
+                <select name="lineRequestId" value={line.arrangementRequestId} onChange={(event) => update(index, { arrangementRequestId: event.target.value })} className={inputClass}>
                   {requests.map((request) => (
                     <option key={request.id} value={request.id}>
                       {request.requestId}：{request.title}
@@ -94,17 +95,17 @@ export function OrderForm({ mode, suppliers, requests, defaultSupplierId, defaul
                 </select>
               </Field>
               <Field label="品目">
-                <input name="lineItemName" required value={line.itemName} onChange={(e) => update(index, { itemName: e.target.value })} className={inputClass} />
+                <input name="lineItemName" required value={line.itemName} onChange={(event) => update(index, { itemName: event.target.value })} className={inputClass} />
               </Field>
               <Field label="数量">
-                <input name="lineQuantity" inputMode="numeric" required value={line.quantity} onChange={(e) => update(index, { quantity: e.target.value })} className={inputClass} />
+                <input name="lineQuantity" type="number" min={1} step={1} required value={line.quantity} onChange={(event) => update(index, { quantity: event.target.value })} className={inputClass} />
               </Field>
               <Field label="単価（円）">
-                <input name="lineUnitPrice" inputMode="numeric" required value={line.unitPrice} onChange={(e) => update(index, { unitPrice: e.target.value })} className={inputClass} />
+                <input name="lineUnitPrice" type="number" min={0} step={1} required value={line.unitPrice} onChange={(event) => update(index, { unitPrice: event.target.value })} className={inputClass} />
               </Field>
               <Field label="税区分">
-                <select name="lineTaxCategory" value={line.taxCategory} onChange={(e) => update(index, { taxCategory: e.target.value })} className={inputClass}>
-                  {Object.keys(taxRates).map((category) => (
+                <select name="lineTaxCategory" value={line.taxCategory} onChange={(event) => update(index, { taxCategory: event.target.value as TaxCategory })} className={inputClass}>
+                  {taxCategories.map((category) => (
                     <option key={category} value={category}>
                       {taxCategoryLabels[category]}
                     </option>
@@ -115,7 +116,7 @@ export function OrderForm({ mode, suppliers, requests, defaultSupplierId, defaul
                 <button
                   type="button"
                   disabled={lines.length === 1}
-                  onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                  onClick={() => setLines((current) => current.filter((_, lineIndex) => lineIndex !== index))}
                   className={buttonClass("danger")}
                 >
                   削除
@@ -151,7 +152,7 @@ export function OrderForm({ mode, suppliers, requests, defaultSupplierId, defaul
       )}
 
       <div className="flex gap-2">
-        <button type="submit" className={buttonClass()}>
+        <button type="submit" className={buttonClass("primary")}>
           {mode === "create" ? "作成する" : "変更を保存する"}
         </button>
         <Link to={cancelTo} className={buttonClass("secondary")}>

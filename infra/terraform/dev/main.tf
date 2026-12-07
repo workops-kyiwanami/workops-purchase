@@ -49,29 +49,29 @@ variable "api_desired_count" {
 data "aws_region" "current" {}
 
 locals {
-  prefix = "workops-${var.stage}-purchase"
-  ssm    = "/workops/${var.stage}"
+  prefix           = "workops-${var.stage}-purchase"
+  parameter_prefix = "/workops/${var.stage}"
 }
 
 # --- WorkOps の基盤から借りる値 ---
-data "aws_ssm_parameter" "vpc_id" { name = "${local.ssm}/foundation/vpc-id" }
+data "aws_ssm_parameter" "vpc_id" { name = "${local.parameter_prefix}/foundation/vpc-id" }
 data "aws_ssm_parameter" "app_subnet" {
   for_each = toset(["app-1", "app-2"])
-  name     = "${local.ssm}/foundation/subnets/${each.key}/id"
+  name     = "${local.parameter_prefix}/foundation/subnets/${each.key}/id"
 }
 data "aws_ssm_parameter" "db_subnet" {
   for_each = toset(["db-1", "db-2"])
-  name     = "${local.ssm}/foundation/subnets/${each.key}/id"
+  name     = "${local.parameter_prefix}/foundation/subnets/${each.key}/id"
 }
-data "aws_ssm_parameter" "user_pool_id" { name = "${local.ssm}/identity/user-pool-id" }
-data "aws_ssm_parameter" "hosted_ui_domain_base_url" { name = "${local.ssm}/identity/hosted-ui-domain-base-url" }
-data "aws_ssm_parameter" "api_resource_server_identifier" { name = "${local.ssm}/identity/api-resource-server-identifier" }
-data "aws_ssm_parameter" "workops_url" { name = "${local.ssm}/web-delivery/cloudfront-https-url" }
+data "aws_ssm_parameter" "user_pool_id" { name = "${local.parameter_prefix}/identity/user-pool-id" }
+data "aws_ssm_parameter" "hosted_ui_domain_base_url" { name = "${local.parameter_prefix}/identity/hosted-ui-domain-base-url" }
+data "aws_ssm_parameter" "api_resource_server_identifier" { name = "${local.parameter_prefix}/identity/api-resource-server-identifier" }
+data "aws_ssm_parameter" "workops_url" { name = "${local.parameter_prefix}/web-delivery/cloudfront-https-url" }
 
 locals {
   vpc_id          = data.aws_ssm_parameter.vpc_id.value
-  app_subnet_ids  = [for s in data.aws_ssm_parameter.app_subnet : s.value]
-  db_subnet_ids   = [for s in data.aws_ssm_parameter.db_subnet : s.value]
+  app_subnet_ids  = [for subnet in data.aws_ssm_parameter.app_subnet : subnet.value]
+  db_subnet_ids   = [for subnet in data.aws_ssm_parameter.db_subnet : subnet.value]
   user_pool_id    = data.aws_ssm_parameter.user_pool_id.value
   resource_server = data.aws_ssm_parameter.api_resource_server_identifier.value
 }

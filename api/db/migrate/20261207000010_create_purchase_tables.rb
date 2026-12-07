@@ -8,7 +8,7 @@ class CreatePurchaseTables < ActiveRecord::Migration[8.1]
       t.string :name, null: false
       t.string :email, null: false
       t.json :permission_set_codes, null: false
-      t.datetime :synced_at, null: false
+      t.datetime :copied_at, null: false
       t.timestamps
       t.index :cognito_sub, unique: true
     end
@@ -27,12 +27,10 @@ class CreatePurchaseTables < ActiveRecord::Migration[8.1]
       t.bigint :company_id, null: false
       t.bigint :request_id, null: false
       t.string :title, null: false
-      t.text :content
       t.string :requester_name, null: false
       t.string :request_type_name, null: false
       t.datetime :approved_at
       t.string :related_asset_code
-      t.string :related_asset_name
       t.string :purchase_status, null: false, default: "AWAITING_ARRANGEMENT"
       t.timestamps
       t.index [ :company_id, :request_id ], unique: true

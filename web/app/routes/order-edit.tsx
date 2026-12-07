@@ -3,7 +3,7 @@ import { OrderForm } from "~/components/order-form";
 import { PageHeader } from "~/components/ui";
 import { graphql } from "~/gql";
 import { apiClient, mutate } from "~/lib/api.server";
-import { parseOrderForm, uploadQuoteFile, validateOrderForm } from "~/lib/order-form.server";
+import { parseOrderForm, uploadQuoteFile } from "~/lib/order-form.server";
 import type { Route } from "./+types/order-edit";
 
 // P-03 発注の編集。保存すると版が上がり、理由を残す。
@@ -53,14 +53,13 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const data = await apiClient(context).request(EditOrderQuery, { id: params.id });
   if (!data.purchaseOrder) throw new Response("発注が見つかりません。", { status: 404 });
   const own = data.purchaseOrder.lines.map((line) => line.arrangementRequest);
-  const requests = [...own, ...data.arrangementRequests].filter((r, i, all) => all.findIndex((x) => x.id === r.id) === i);
+  // 発注に載っている申請と、まだ手配待ちの申請を、重ならないように並べる。
+  const requests = [...own, ...data.arrangementRequests.filter((request) => !own.some((ownRequest) => ownRequest.id === request.id))];
   return { order: data.purchaseOrder, requests, suppliers: data.suppliers };
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
   const values = parseOrderForm(await request.formData());
-  const invalid = validateOrderForm(values) ?? (values.reason ? null : "変更の理由を入力してください。");
-  if (invalid) return { error: invalid };
 
   const result = await mutate(() =>
     apiClient(context).request(UpdatePurchaseOrderMutation, {

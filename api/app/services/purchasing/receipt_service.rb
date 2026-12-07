@@ -22,7 +22,7 @@ module Purchasing
         end
         complete_if_received(order)
       end
-      sync_statuses(order)
+      notify_statuses(order)
       order
     end
 
@@ -46,7 +46,7 @@ module Purchasing
         )
         reopen_if_short(order)
       end
-      sync_statuses(order)
+      notify_statuses(order)
       receipt.reload
     end
 
@@ -61,13 +61,13 @@ module Purchasing
 
     def reopen_if_short(order)
       order.lines.reload
-      return unless order.status == PurchaseOrder::COMPLETED && order.lines.any? { |l| l.remaining_quantity.positive? }
+      return unless order.status == PurchaseOrder::COMPLETED && order.lines.any? { |line| line.remaining_quantity.positive? }
 
       order.update!(status: PurchaseOrder::ORDERED, completed_at: nil)
     end
 
-    def sync_statuses(order)
-      order.lines.map(&:arrangement_request_id).uniq.each { |id| SyncPurchaseStatusJob.perform_later(id) }
+    def notify_statuses(order)
+      order.lines.map(&:arrangement_request_id).uniq.each { |id| NotifyPurchaseStatusJob.perform_later(id) }
     end
   end
 end

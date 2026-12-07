@@ -10,7 +10,7 @@ RSpec.describe "発注" do
     <<~GRAPHQL
       mutation($supplierId: ID!, $lines: [PurchaseOrderLineInput!]!) {
         createPurchaseOrder(supplierId: $supplierId, quoteAmount: 495000, lines: $lines) {
-          id status version total totalTax versions { version reason operatorName }
+          id status version total taxSummary { taxCategory tax } versions { version reason operatorName }
         }
       }
     GRAPHQL
@@ -25,17 +25,18 @@ RSpec.describe "発注" do
                                            lines: [ line(request_a, quantity: 1, unit_price: 999), line(request_a, quantity: 1, unit_price: 1_001, tax: "REDUCED") ])
     order = body.dig("data", "createPurchaseOrder")
 
-    expect(order).to include("status" => "DRAFT", "version" => 1, "totalTax" => 99 + 80, "total" => 2_000 + 179)
+    expect(order).to include("status" => "DRAFT", "version" => 1, "total" => 2_000 + 99 + 80)
+    expect(order["taxSummary"]).to contain_exactly({ "taxCategory" => "STANDARD", "tax" => 99 }, { "taxCategory" => "REDUCED", "tax" => 80 })
     expect(order["versions"]).to eq([ { "version" => 1, "reason" => "作成", "operatorName" => staff.name } ])
   end
 
   it "手配待ち一覧から、発注の明細に載った申請が消える" do
     request_a
     query = "{ arrangementRequests { id } }"
-    expect(graphql(staff, query).dig("data", "arrangementRequests").size).to eq(1)
+    expect(graphql(staff, query, {}).dig("data", "arrangementRequests").size).to eq(1)
 
     graphql(staff, create_mutation, supplierId: supplier.id, lines: [ line(request_a) ])
-    expect(graphql(staff, query).dig("data", "arrangementRequests")).to be_empty
+    expect(graphql(staff, query, {}).dig("data", "arrangementRequests")).to be_empty
   end
 
   it "変更は理由が要り、版が上がる" do
@@ -60,7 +61,7 @@ RSpec.describe "発注" do
 
     expect do
       graphql(staff, "mutation($id: ID!) { placePurchaseOrder(id: $id) { status } }", id: order.id)
-    end.to have_enqueued_job(SyncPurchaseStatusJob).with(request_a.id)
+    end.to have_enqueued_job(NotifyPurchaseStatusJob).with(request_a.id)
     expect(order.reload.status).to eq(PurchaseOrder::ORDERED)
   end
 

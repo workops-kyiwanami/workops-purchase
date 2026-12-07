@@ -35,7 +35,10 @@ export default function Arrangements({ loaderData }: Route.ComponentProps) {
             {requests.map((request) => (
               <tr key={request.id}>
                 <td className={cellClass}>
-                  <input type="checkbox" name="requests" value={request.id} aria-label={`${request.title}を選ぶ`} className="size-4 accent-brand-600" />
+                  <label>
+                    <span className="sr-only">{request.title}を選ぶ</span>
+                    <input type="checkbox" name="requests" value={request.id} className="size-4 accent-brand-600" />
+                  </label>
                 </td>
                 <td className={cellClass}>{request.requestId}</td>
                 <td className={cellClass}>{request.title}</td>
@@ -48,7 +51,7 @@ export default function Arrangements({ loaderData }: Route.ComponentProps) {
           </Table>
           {requests.length > 0 && (
             <div className="mt-4 flex gap-2">
-              <button type="submit" className={buttonClass()}>
+              <button type="submit" className={buttonClass("primary")}>
                 選んだ申請で発注を作る
               </button>
               <Link to="/orders" className={buttonClass("secondary")}>

@@ -56,7 +56,10 @@ export default function Inspections({ loaderData, actionData }: Route.ComponentP
             {receipts.map((receipt) => (
               <tr key={receipt.id}>
                 <td className={cellClass}>
-                  <input type="checkbox" name="receiptId" value={receipt.id} aria-label={`${receipt.itemName}を選ぶ`} className="size-4 accent-brand-600" />
+                  <label>
+                    <span className="sr-only">{receipt.itemName}を選ぶ</span>
+                    <input type="checkbox" name="receiptId" value={receipt.id} className="size-4 accent-brand-600" />
+                  </label>
                 </td>
                 <td className={cellClass}>{date(receipt.receivedOn)}</td>
                 <td className={cellClass}>
@@ -72,7 +75,7 @@ export default function Inspections({ loaderData, actionData }: Route.ComponentP
             ))}
           </Table>
           {receipts.length > 0 && (
-            <button type="submit" className={`${buttonClass()} mt-4`}>
+            <button type="submit" className={`${buttonClass("primary")} mt-4`}>
               選んだ入荷を検収する
             </button>
           )}
