@@ -18,9 +18,10 @@ variable "stage" {
   default = "dev"
 }
 
-variable "github_repository" {
+# GitHub はこのリポジトリの OIDC の主体を、組織とリポジトリの ID を含む変わらない形で出す。
+variable "github_subject_prefix" {
   type    = string
-  default = "workops-kyiwanami/workops-purchase"
+  default = "repo:workops-kyiwanami@363828066/workops-purchase@1486975408"
 }
 
 variable "create_github_oidc_provider" {
@@ -35,7 +36,7 @@ locals {
   prefix           = "workops-${var.stage}-purchase"
   oidc_url         = "token.actions.githubusercontent.com"
   oidc_arn         = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/${local.oidc_url}"
-  repository_claim = "repo:${var.github_repository}"
+  repository_claim = var.github_subject_prefix
   state_bucket     = "${local.prefix}-tfstate-${data.aws_caller_identity.current.account_id}"
 }
 
