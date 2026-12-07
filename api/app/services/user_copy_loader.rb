@@ -8,18 +8,19 @@ class UserCopyLoader
   def load(claims)
     user = User.find_by(cognito_sub: claims.fetch("sub"))
     logged_in_at = Time.zone.at(claims.fetch("auth_time"))
-    user = copy_from_workops(claims.fetch("sub"), user) if user.nil? || user.copied_at < logged_in_at
+    user = copy_from_workops(claims.fetch("sub")) if user.nil? || user.copied_at < logged_in_at
     user if user&.purchase_staff?
   end
 
   private
 
-  def copy_from_workops(sub, user)
+  # 画面の共通部分と各画面が同時に呼ぶため、同じ利用者の写しを同時に作っても重複しないように upsert する。
+  def copy_from_workops(sub)
     copy = @api_client.find_user(sub)
-    user ||= User.new(cognito_sub: sub)
-    user.update!(company_id: copy.fetch("companyId"), name: copy.fetch("name"), email: copy.fetch("email"),
-                 permission_set_codes: copy.fetch("permissionSetCodes"), copied_at: Time.current)
-    user
+    User.upsert({ cognito_sub: sub, company_id: copy.fetch("companyId"), name: copy.fetch("name"),
+                  email: copy.fetch("email"), permission_set_codes: copy.fetch("permissionSetCodes"),
+                  copied_at: Time.current })
+    User.find_by!(cognito_sub: sub)
   rescue Workops::ApiClient::NotFound
     nil
   end
