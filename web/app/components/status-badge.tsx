@@ -11,7 +11,7 @@ const styles: Record<PurchaseOrderStatus, string> = {
 /** 発注の状態（作成中・発注済・完了・取消）を色と文字で見せる。 */
 export function StatusBadge({ status }: { status: PurchaseOrderStatus }) {
   return (
-    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${styles[status]}`}>
+    <span className={`inline-flex shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${styles[status]}`}>
       {orderStatusLabels[status]}
     </span>
   );
