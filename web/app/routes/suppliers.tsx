@@ -1,4 +1,4 @@
-import { Form } from "react-router";
+import { Form, redirect } from "react-router";
 import { buttonClass, Card, cellClass, ErrorMessage, Field, inputClass, PageHeader, Table } from "~/components/ui";
 import { graphql } from "~/gql";
 import { apiClient, mutate } from "~/lib/api.server";
@@ -57,7 +57,8 @@ export async function action({ request, context }: Route.ActionArgs) {
           }),
         )
       : await mutate(() => client.request(CreateSupplierMutation, { name, registrationNumber }));
-  return result.ok ? { error: null } : { error: result.error };
+  // 保存できたら画面を読み直し、登録欄を空に戻す。
+  return result.ok ? redirect("/suppliers") : { error: result.error };
 }
 
 export default function Suppliers({ loaderData, actionData }: Route.ComponentProps) {
