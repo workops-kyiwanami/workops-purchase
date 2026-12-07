@@ -1,0 +1,34 @@
+# 手元の開発とテスト。Ruby は手元に入れず、ruby:3.4 のコンテナで動かす。
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: purchase
+      TZ: Asia/Tokyo
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -ppurchase --silent"]
+      interval: 5s
+      retries: 20
+  api:
+    image: ruby:3.4
+    working_dir: /app
+    volumes:
+      - ./api:/app
+      - bundle:/usr/local/bundle
+    environment:
+      DB_HOST: mysql
+      DB_USERNAME: root
+      DB_PASSWORD: purchase
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    command: bash -c "apt-get update -qq && apt-get install -y -qq fonts-ipaexfont-gothic >/dev/null && bundle install && bin/rails db:prepare && bin/rails server -b 0.0.0.0"
+volumes:
+  bundle:

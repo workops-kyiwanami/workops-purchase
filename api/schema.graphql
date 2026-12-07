@@ -1,0 +1,209 @@
+type ArrangementRequest {
+  approvedAt: ISO8601DateTime
+  content: String
+  id: ID!
+  purchaseStatus: PurchaseStatus!
+  relatedAssetCode: String
+  relatedAssetName: String
+
+  """
+  WorkOps の申請ID
+  """
+  requestId: ID!
+  requestTypeName: String!
+  requesterName: String!
+  title: String!
+}
+
+"""
+An ISO 8601-encoded date
+"""
+scalar ISO8601Date @specifiedBy(url: "https://tools.ietf.org/html/rfc3339")
+
+"""
+An ISO 8601-encoded datetime
+"""
+scalar ISO8601DateTime @specifiedBy(url: "https://tools.ietf.org/html/rfc3339")
+
+type Mutation {
+  cancelPurchaseOrder(id: ID!, reason: String!): PurchaseOrder!
+  completeDelivery(id: ID!, reason: String!): PurchaseOrder!
+  createPurchaseOrder(lines: [PurchaseOrderLineInput!]!, quoteAmount: Int, supplierId: ID!): PurchaseOrder!
+  createSupplier(name: String!, registrationNumber: String): Supplier!
+  inspectReceipts(receiptIds: [ID!]!): [Receipt!]!
+  placePurchaseOrder(id: ID!): PurchaseOrder!
+  receiveAllRemaining(purchaseOrderId: ID!, receivedOn: ISO8601Date!): PurchaseOrder!
+  recordReceipts(purchaseOrderId: ID!, receipts: [ReceiptInput!]!, receivedOn: ISO8601Date!): PurchaseOrder!
+  reverseReceipt(reason: String!, receiptId: ID!): Receipt!
+  updatePurchaseOrder(id: ID!, lines: [PurchaseOrderLineInput!]!, quoteAmount: Int, reason: String!, supplierId: ID!): PurchaseOrder!
+  updateSupplier(id: ID!, isActive: Boolean!, name: String!, registrationNumber: String): Supplier!
+}
+
+type PurchaseOrder {
+  createdAt: ISO8601DateTime!
+  events: [PurchaseOrderEvent!]!
+  hasQuoteFile: Boolean!
+  id: ID!
+  lines: [PurchaseOrderLine!]!
+  orderedAt: ISO8601DateTime
+  quoteAmount: Int
+  receipts: [Receipt!]!
+  status: PurchaseOrderStatus!
+  subtotal: Int!
+  supplier: Supplier!
+  taxSummary: [TaxSummary!]!
+  total: Int!
+  totalTax: Int!
+  version: Int!
+  versions: [PurchaseOrderVersion!]!
+}
+
+type PurchaseOrderEvent {
+  createdAt: ISO8601DateTime!
+
+  """
+  cancel（取消）または complete_delivery（納入完了）
+  """
+  kind: String!
+  operatorName: String!
+  reason: String!
+}
+
+type PurchaseOrderLine {
+  amount: Int!
+  arrangementRequest: ArrangementRequest!
+  closedQuantity: Int!
+  id: ID!
+  itemName: String!
+  quantity: Int!
+  receivedQuantity: Int!
+  remainingQuantity: Int!
+  taxCategory: TaxCategory!
+  unitPrice: Int!
+}
+
+input PurchaseOrderLineInput {
+  arrangementRequestId: ID!
+  itemName: String!
+  quantity: Int!
+  taxCategory: TaxCategory!
+  unitPrice: Int!
+}
+
+enum PurchaseOrderStatus {
+  """
+  取消
+  """
+  CANCELLED
+
+  """
+  完了
+  """
+  COMPLETED
+
+  """
+  作成中
+  """
+  DRAFT
+
+  """
+  発注済
+  """
+  ORDERED
+}
+
+type PurchaseOrderVersion {
+  createdAt: ISO8601DateTime!
+  operatorName: String!
+  reason: String!
+  version: Int!
+}
+
+enum PurchaseStatus {
+  """
+  手配待ち
+  """
+  AWAITING_ARRANGEMENT
+
+  """
+  手配中止
+  """
+  CANCELLED
+
+  """
+  納品済
+  """
+  DELIVERED
+
+  """
+  発注済
+  """
+  ORDERED
+}
+
+type Query {
+  """
+  手配待ち一覧（P-01）
+  """
+  arrangementRequests: [ArrangementRequest!]!
+  purchaseOrder(id: ID!): PurchaseOrder
+  purchaseOrders(status: PurchaseOrderStatus, supplierId: ID): [PurchaseOrder!]!
+  suppliers(activeOnly: Boolean = false): [Supplier!]!
+  viewer: Viewer!
+}
+
+type Receipt {
+  createdAt: ISO8601DateTime!
+  id: ID!
+  inspectedAt: ISO8601DateTime
+  isReversal: Boolean!
+  isReversed: Boolean!
+  itemName: String!
+  lineId: ID!
+  operatorName: String!
+  quantity: Int!
+  reason: String
+  receivedOn: ISO8601Date!
+}
+
+input ReceiptInput {
+  lineId: ID!
+  quantity: Int!
+}
+
+type Supplier {
+  id: ID!
+  isActive: Boolean!
+  name: String!
+  registrationNumber: String
+}
+
+enum TaxCategory {
+  """
+  非課税
+  """
+  EXEMPT
+
+  """
+  軽減税率 8%
+  """
+  REDUCED
+
+  """
+  標準税率 10%
+  """
+  STANDARD
+}
+
+type TaxSummary {
+  ratePercent: Int!
+  subtotal: Int!
+  tax: Int!
+  taxCategory: TaxCategory!
+}
+
+type Viewer {
+  email: String!
+  isManager: Boolean!
+  name: String!
+}

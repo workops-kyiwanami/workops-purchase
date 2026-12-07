@@ -1,0 +1,39 @@
+ja:
+  activerecord:
+    models:
+      supplier: 仕入先
+      purchase_order: 発注
+      purchase_order_line: 明細
+      receipt: 入荷
+    attributes:
+      supplier:
+        name: 仕入先名
+        registration_number: 登録番号
+      purchase_order:
+        supplier: 仕入先
+        quote_amount: 見積金額
+      purchase_order_line:
+        item_name: 品目
+        quantity: 数量
+        unit_price: 単価
+        tax_category: 税区分
+        arrangement_request: 申請
+      receipt:
+        quantity: 入荷数
+  errors:
+    format: "%{attribute}%{message}"
+    messages:
+      blank: を入力してください
+      taken: はすでに使われています
+      too_long: は%{count}文字以内で入力してください
+      inclusion: が正しくありません
+      invalid: が正しくありません
+      not_a_number: は数値で入力してください
+      not_an_integer: は整数で入力してください
+      greater_than: は%{count}より大きい値にしてください
+      greater_than_or_equal_to: は%{count}以上にしてください
+      other_than: は%{count}以外にしてください
+      required: を選んでください
+      restrict_dependent_destroy:
+        has_many: "%{record}があるため削除できません"
+        has_one: "%{record}があるため削除できません"

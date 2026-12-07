@@ -1,0 +1,23 @@
+# Rails
+/api/.bundle
+/api/log/*
+!/api/log/.keep
+/api/tmp/*
+!/api/tmp/.keep
+/api/storage/*
+!/api/storage/.keep
+/api/config/master.key
+/api/.env*
+
+# Web
+/web/node_modules
+/web/build
+/web/.react-router
+/web/.wrangler
+/web/.dev.vars
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

@@ -1,0 +1,4 @@
+production:
+  receive_approvals:
+    class: ReceiveApprovalsJob
+    schedule: every minute
