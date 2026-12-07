@@ -56,7 +56,17 @@ docker compose run --rm api bin/rails graphql:dump
 
    GitHub の Variables に `AWS_PLAN_ROLE_ARN`・`AWS_APPLY_ROLE_ARN`・`TF_STATE_BUCKET`（出力の値）を入れる。
 3. dev 環境を apply する。最初はイメージがないため `-var api_desired_count=0` で作り、`api` のワークフローでイメージを push してから既定の 1 に戻す。
-4. Cloudflare Pages のプロジェクト `workops-purchase` を、本番ブランチ `dev` で作る。GitHub の Secrets に `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID` を入れる。
+4. Cloudflare Pages のプロジェクト `workops-purchase` を、ダッシュボードの「Connect to Git」で GitHub の `workops-kyiwanami/workops-purchase` とつないで作る。push のたびに Cloudflare がビルドして配信するため、GitHub に Cloudflare のトークンは置かない。
+
+   | 設定 | 値 |
+   | --- | --- |
+   | Production branch | `dev` |
+   | Root directory | `web` |
+   | Build command | `npm ci && npm run build` |
+   | Build output directory | `build/client` |
+   | 環境変数（ビルド） | `NODE_VERSION` = `24` |
+
+5. `scripts/setup-pages.ps1` で、下の環境変数とシークレットを入れる。
 
 ### Cloudflare Pages の環境変数
 
