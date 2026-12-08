@@ -1,5 +1,5 @@
 import { Form, redirect } from "react-router";
-import { buttonClass, Card, cellClass, ErrorMessage, Field, inputClass, PageHeader, Table } from "~/components/ui";
+import { Badge, buttonClass, Card, cellClass, ConfirmDialog, ErrorMessage, Field, inputClass, PageHeader, Table } from "~/components/ui";
 import { graphql } from "~/gql";
 import { apiClient, mutate } from "~/lib/api.server";
 import type { Route } from "./+types/suppliers";
@@ -61,49 +61,71 @@ export async function action({ request, context }: Route.ActionArgs) {
   return result.ok ? redirect("/suppliers") : { error: result.error };
 }
 
+type Supplier = Route.ComponentProps["loaderData"]["suppliers"][number];
+
+/** 仕入先の登録・編集のダイアログ。supplier を渡すと編集になる。 */
+function SupplierDialog({ supplier }: { supplier?: Supplier }) {
+  return (
+    <ConfirmDialog
+      title={supplier ? "仕入先を編集" : "仕入先を登録"}
+      description="仕入先の名簿です。仕入先はログインしません。"
+      trigger={(open) =>
+        supplier ? (
+          <button type="button" onClick={open} className="text-left font-normal text-primary hover:underline">
+            {supplier.name}
+          </button>
+        ) : (
+          <button type="button" onClick={open} className={buttonClass("primary")}>
+            仕入先を登録
+          </button>
+        )
+      }
+    >
+      {(close) => (
+        <Form method="post" onSubmit={close} className="space-y-4">
+          <input type="hidden" name="intent" value={supplier ? "update" : "create"} />
+          {supplier && <input type="hidden" name="id" value={supplier.id} />}
+          <Field label="名称">
+            <input name="name" required maxLength={100} defaultValue={supplier?.name} className={inputClass} />
+          </Field>
+          <Field label="登録番号" hint="T と13桁の数字">
+            <input name="registrationNumber" pattern="T\d{13}" defaultValue={supplier?.registrationNumber ?? ""} className={`${inputClass} font-num`} />
+          </Field>
+          {supplier && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="isActive" defaultChecked={supplier.isActive} className="size-4 accent-primary" />
+              有効（外すと、発注の作成で選べなくなります）
+            </label>
+          )}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={close} className={buttonClass("secondary")}>
+              やめる
+            </button>
+            <button type="submit" className={buttonClass("primary")}>
+              {supplier ? "保存" : "登録"}
+            </button>
+          </div>
+        </Form>
+      )}
+    </ConfirmDialog>
+  );
+}
+
 export default function Suppliers({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <>
-      <PageHeader title="仕入先" description="仕入先の名簿です。仕入先はログインしません。" />
+      <PageHeader title="仕入先" description="仕入先の名簿です。仕入先はログインしません。" actions={<SupplierDialog />} />
       <ErrorMessage message={actionData?.error} />
-      <Card title="仕入先を登録する">
-        <Form method="post" className="flex flex-wrap items-end gap-3">
-          <input type="hidden" name="intent" value="create" />
-          <Field label="名称">
-            <input name="name" required maxLength={100} className={inputClass} />
-          </Field>
-          <Field label="登録番号" hint="T と13桁の数字">
-            <input name="registrationNumber" pattern="T\d{13}" className={inputClass} />
-          </Field>
-          <button type="submit" className={buttonClass("primary")}>
-            登録
-          </button>
-        </Form>
-      </Card>
-      <Card title="一覧">
-        <Table head={["名称", "登録番号", "有効", ""]} empty={loaderData.suppliers.length ? undefined : "仕入先はまだありません。"}>
+      <Card>
+        <Table head={["名称", "登録番号", "状態"]} empty={loaderData.suppliers.length ? undefined : "仕入先はまだありません。"}>
           {loaderData.suppliers.map((supplier) => (
-            <tr key={supplier.id}>
-              <td className={cellClass} colSpan={4}>
-                <Form method="post" className="grid items-end gap-2 md:grid-cols-[2fr_2fr_auto_auto]">
-                  <input type="hidden" name="intent" value="update" />
-                  <input type="hidden" name="id" value={supplier.id} />
-                  <label>
-                    <span className="sr-only">名称</span>
-                    <input name="name" required defaultValue={supplier.name} className={inputClass} />
-                  </label>
-                  <label>
-                    <span className="sr-only">登録番号</span>
-                    <input name="registrationNumber" pattern="T\d{13}" defaultValue={supplier.registrationNumber ?? ""} className={inputClass} />
-                  </label>
-                  <label className="flex items-center gap-1 text-sm">
-                    <input type="checkbox" name="isActive" defaultChecked={supplier.isActive} className="size-4 accent-brand-600" />
-                    有効
-                  </label>
-                  <button type="submit" className={buttonClass("secondary")}>
-                    保存
-                  </button>
-                </Form>
+            <tr key={supplier.id} className={supplier.isActive ? undefined : "text-muted-foreground"}>
+              <td className={cellClass}>
+                <SupplierDialog supplier={supplier} />
+              </td>
+              <td className={`${cellClass} font-num`}>{supplier.registrationNumber ?? "—"}</td>
+              <td className={cellClass}>
+                {supplier.isActive ? <Badge tone="success">有効</Badge> : <Badge tone="closed">無効</Badge>}
               </td>
             </tr>
           ))}

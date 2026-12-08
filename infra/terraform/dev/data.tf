@@ -69,6 +69,12 @@ resource "aws_ssm_parameter" "approval_queue_url" {
   value = aws_sqs_queue.approval.url
 }
 
+resource "aws_ssm_parameter" "web_url" {
+  name  = "${local.parameter_prefix}/purchase/web-url"
+  type  = "String"
+  value = var.web_url
+}
+
 resource "aws_ssm_parameter" "approval_queue_arn" {
   name  = "${local.parameter_prefix}/purchase/approval-queue-arn"
   type  = "String"

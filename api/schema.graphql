@@ -139,9 +139,19 @@ enum PurchaseStatus {
 
 type Query {
   """
+  手配待ちの件数（左パネル）
+  """
+  arrangementRequestCount: Int!
+
+  """
   手配待ち一覧（P-01）
   """
   arrangementRequests: [ArrangementRequest!]!
+
+  """
+  検収できる入荷の件数（左パネル）
+  """
+  inspectableReceiptCount: Int!
 
   """
   検収できる入荷（P-06）
@@ -206,4 +216,5 @@ type TaxSummary {
 type Viewer {
   isManager: Boolean!
   name: String!
+  permissionSetCodes: [String!]!
 }

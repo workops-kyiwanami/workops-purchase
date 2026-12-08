@@ -7,6 +7,8 @@ export interface Env {
   COGNITO_CLIENT_ID: string;
   COGNITO_CLIENT_SECRET: string;
   SESSION_SECRET: string;
+  /** WorkOps の URL。共通ヘッダーの申請・資産・管理のリンクに使う。 */
+  WORKOPS_WEB_URL: string;
 }
 
 export const envContext = createContext<Env>();

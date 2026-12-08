@@ -83,7 +83,7 @@ export function OrderForm({ mode, suppliers, requests, defaultSupplierId, defaul
       <Card title="明細" actions={<button type="button" onClick={addLine} className={buttonClass("secondary")}>行を足す</button>}>
         <div className="space-y-3">
           {lines.map((line, index) => (
-            <fieldset key={index} className="grid gap-3 rounded-md border border-stone-200 p-3 md:grid-cols-[2fr_2fr_1fr_1fr_1fr_auto]">
+            <fieldset key={index} className="grid gap-3 rounded-md border border-border p-3 md:grid-cols-[2fr_2fr_1fr_1fr_1fr_auto]">
               <legend className="sr-only">明細 {index + 1}</legend>
               <Field label="申請">
                 <select name="lineRequestId" value={line.arrangementRequestId} onChange={(event) => update(index, { arrangementRequestId: event.target.value })} className={inputClass}>
@@ -130,7 +130,7 @@ export function OrderForm({ mode, suppliers, requests, defaultSupplierId, defaul
             .filter((row) => row.subtotal > 0)
             .map((row) => (
               <div key={row.category}>
-                <dt className="inline text-stone-600">{taxCategoryLabels[row.category]} 対象 </dt>
+                <dt className="inline text-muted-foreground">{taxCategoryLabels[row.category]} 対象 </dt>
                 <dd className="inline tabular-nums">
                   {yen(row.subtotal)}　消費税 {yen(row.tax)}
                 </dd>

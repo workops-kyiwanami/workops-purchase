@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "認証" do
-  let(:query) { "{ viewer { name isManager } }" }
+  let(:query) { "{ viewer { name isManager permissionSetCodes } }" }
 
   it "トークンがなければ 401" do
     post "/graphql", params: { query: query }
@@ -24,7 +24,8 @@ RSpec.describe "認証" do
                  headers: { "Content-Type" => "application/json" })
     body = graphql(User.new(cognito_sub: sub), query, {})
 
-    expect(body.dig("data", "viewer")).to eq("name" => "青葉 管理者", "isManager" => true)
+    expect(body.dig("data", "viewer")).to eq("name" => "青葉 管理者", "isManager" => true,
+                                             "permissionSetCodes" => [ "TENANT_MANAGER", "PURCHASE_MANAGER" ])
     expect(User.find_by(cognito_sub: sub).company_id).to eq(2)
   end
 

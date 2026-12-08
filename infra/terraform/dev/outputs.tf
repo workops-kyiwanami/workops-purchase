@@ -3,6 +3,11 @@ output "api_url" {
   value       = aws_apigatewayv2_api.api.api_endpoint
 }
 
+output "workops_web_url" {
+  description = "購買 Web の WORKOPS_WEB_URL に入れる（共通ヘッダーから WorkOps へのリンク）"
+  value       = data.aws_ssm_parameter.workops_url.insecure_value
+}
+
 output "ecr_repository_url" {
   value = aws_ecr_repository.api.repository_url
 }

@@ -1,13 +1,123 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
-  --color-brand-50: #eef6f3;
-  --color-brand-600: #1f6f5c;
-  --color-brand-700: #175a4a;
+/*
+ * WorkOps Platform デザインシステムの色・書体・角丸・影。
+ * 値は design/design-system/project/implementation.md と同じ（WorkOps の Bootstrap の上書きとも同じ値）。
+ * 色は CSS 変数で持ち、@theme inline で Tailwind の色クラス（bg-card・text-muted-foreground など）にする。
+ */
+:root {
+  --background: #f2f4f8;
+  --foreground: #1f2329;
+  --card: #ffffff;
+  --primary: #284a9a;
+  --primary-foreground: #ffffff;
+  --muted: #eef1f6;
+  --muted-foreground: #5d6470;
+  --accent: #f0f2f5;
+  --selected: #e5eaf5;
+  --selected-foreground: #1f3b80;
+  --info: #1f3b80;
+  --info-subtle: #e5eaf5;
+  --destructive: #a8321e;
+  --destructive-foreground: #ffffff;
+  --destructive-subtle: #f6e4df;
+  --success: #2f6b3a;
+  --success-subtle: #e4efe3;
+  --warning: #85590b;
+  --warning-subtle: #f5ecd9;
+  --border: #d3d9e6;
+  --rule: #aebbd8;
+  --input: #858b97;
+  --ring: #284a9a;
+  --panel-shadow: 0 8px 24px rgba(35, 38, 43, 0.14);
 }
 
-html,
-body {
-  @apply bg-stone-50 text-stone-900;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #14161a;
+    --foreground: #e8eaee;
+    --card: #1b1e23;
+    --primary: #8aa6e8;
+    --primary-foreground: #10141f;
+    --muted: #252930;
+    --muted-foreground: #a0a6b0;
+    --accent: #22252b;
+    --selected: #22304f;
+    --selected-foreground: #c3d2f5;
+    --info: #c3d2f5;
+    --info-subtle: #22304f;
+    --destructive: #f0846f;
+    --destructive-foreground: #10141f;
+    --destructive-subtle: #3b1f1a;
+    --success: #7cc48a;
+    --success-subtle: #1c3122;
+    --warning: #e2b04f;
+    --warning-subtle: #3a2e14;
+    --border: #31353d;
+    --rule: #3d4a66;
+    --input: #6b717c;
+    --ring: #8aa6e8;
+    --panel-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px #31353d;
+  }
+}
+
+@theme inline {
+  --font-sans: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  --font-num: "BIZ UDGothic", "BIZ UDPGothic", ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-border: var(--border);
+  --color-rule: var(--rule);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --shadow-panel: var(--panel-shadow);
+  --text-body: 15px;
+  --text-body--line-height: 24px;
+  --text-caption: 13px;
+  --text-caption--line-height: 20px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html,
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 15px;
+    line-height: 24px;
+    caret-color: var(--primary);
+  }
+  ::selection {
+    background: var(--selected);
+    color: var(--selected-foreground);
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  h1,
+  h2 {
+    font-feature-settings: "palt";
+  }
 }

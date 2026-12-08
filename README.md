@@ -73,6 +73,7 @@ docker compose run --rm api bin/rails graphql:dump
 | 名前 | 値 |
 | --- | --- |
 | `API_BASE_URL` | Terraform の出力 `api_url` |
+| `WORKOPS_WEB_URL` | Terraform の出力 `workops_web_url`（共通ヘッダーから WorkOps へのリンク） |
 | `COGNITO_DOMAIN_BASE_URL` | Terraform の出力 `cognito_domain_base_url` |
 | `COGNITO_CLIENT_ID` | Terraform の出力 `cognito_web_client_id` |
 | `COGNITO_CLIENT_SECRET` | Terraform の出力 `cognito_web_client_secret`（シークレット） |

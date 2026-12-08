@@ -77,10 +77,10 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
           {purchaseOrders.map((order) => (
             <tr key={order.id}>
               <td className={cellClass}>
-                <Link to={`/orders/${order.id}`} className="font-medium text-brand-700 underline">
+                <Link to={`/orders/${order.id}`} className="font-medium text-primary underline">
                   {order.id}
                 </Link>
-                <span className="ml-1 text-xs text-stone-500">第{order.version}版</span>
+                <span className="ml-1 text-xs text-muted-foreground">第{order.version}版</span>
               </td>
               <td className={cellClass}>
                 <StatusBadge status={order.status} />

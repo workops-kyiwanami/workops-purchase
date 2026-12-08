@@ -46,7 +46,7 @@ export default function Inspections({ loaderData, actionData }: Route.ComponentP
       <PageHeader title="検収" description="検収した品物は、WorkOps の「受け入れ待ち」に資産の候補として届きます。" />
       <ErrorMessage message={actionData && !actionData.ok ? actionData.error : null} />
       {actionData?.ok && (
-        <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <p role="status" className="mb-4 rounded-md border border-transparent bg-success-subtle px-3 py-2 text-sm text-success">
           {actionData.count}件を検収し、WorkOps に送りました。
         </p>
       )}
@@ -58,12 +58,12 @@ export default function Inspections({ loaderData, actionData }: Route.ComponentP
                 <td className={cellClass}>
                   <label>
                     <span className="sr-only">{receipt.itemName}を選ぶ</span>
-                    <input type="checkbox" name="receiptId" value={receipt.id} className="size-4 accent-brand-600" />
+                    <input type="checkbox" name="receiptId" value={receipt.id} className="size-4 accent-primary" />
                   </label>
                 </td>
                 <td className={cellClass}>{date(receipt.receivedOn)}</td>
                 <td className={cellClass}>
-                  <Link to={`/orders/${receipt.purchaseOrderId}`} className="text-brand-700 underline">
+                  <Link to={`/orders/${receipt.purchaseOrderId}`} className="text-primary underline">
                     {receipt.purchaseOrderId}
                   </Link>
                 </td>

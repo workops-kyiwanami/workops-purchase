@@ -1,6 +1,6 @@
 import { Form, Link, useNavigation } from "react-router";
 import { StatusBadge } from "~/components/status-badge";
-import { buttonClass, Card, cellClass, ErrorMessage, Field, inputClass, numberCellClass, PageHeader, Table } from "~/components/ui";
+import { buttonClass, Card, cellClass, ConfirmDialog, ErrorMessage, Field, inputClass, numberCellClass, PageHeader, Table } from "~/components/ui";
 import { graphql } from "~/gql";
 import { apiClient, mutate } from "~/lib/api.server";
 import { date, dateTime, taxCategoryLabels, yen } from "~/lib/format";
@@ -128,18 +128,54 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   }
 }
 
-function ReasonForm({ intent, label, kind, receiptId }: { intent: string; label: string; kind: "danger" | "secondary"; receiptId?: string }) {
+/** 理由を入れて確定する操作（納入完了・取消・逆記録）。ボタンから確認ダイアログを開き、その中で理由を入れる。 */
+function ReasonDialog({
+  intent,
+  label,
+  triggerKind,
+  title,
+  description,
+  confirmLabel,
+  confirmKind,
+  receiptId,
+}: {
+  intent: string;
+  label: string;
+  triggerKind: "danger" | "secondary";
+  title: string;
+  description: string;
+  confirmLabel: string;
+  confirmKind: "primary" | "destructive";
+  receiptId?: string;
+}) {
   return (
-    <Form method="post" className="flex flex-wrap items-end gap-2">
-      <input type="hidden" name="intent" value={intent} />
-      {receiptId && <input type="hidden" name="receiptId" value={receiptId} />}
-      <Field label="理由">
-        <input name="reason" required className={inputClass} />
-      </Field>
-      <button type="submit" className={buttonClass(kind)}>
-        {label}
-      </button>
-    </Form>
+    <ConfirmDialog
+      title={title}
+      description={description}
+      trigger={(open) => (
+        <button type="button" onClick={open} className={buttonClass(triggerKind)}>
+          {label}
+        </button>
+      )}
+    >
+      {(close) => (
+        <Form method="post" onSubmit={close}>
+          <input type="hidden" name="intent" value={intent} />
+          {receiptId && <input type="hidden" name="receiptId" value={receiptId} />}
+          <Field label="理由">
+            <textarea name="reason" required rows={3} className={`${inputClass} h-auto py-2`} />
+          </Field>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" onClick={close} className={buttonClass("secondary")}>
+              やめる
+            </button>
+            <button type="submit" className={buttonClass(confirmKind)}>
+              {confirmLabel}
+            </button>
+          </div>
+        </Form>
+      )}
+    </ConfirmDialog>
   );
 }
 
@@ -167,8 +203,30 @@ export default function OrderDetail({ loaderData, actionData }: Route.ComponentP
                 編集
               </Link>
             )}
+            {viewer.isManager && editable && (
+              <ReasonDialog
+                intent="cancel"
+                label="取消"
+                triggerKind="danger"
+                title={`発注 ${order.id} の残りを取り消しますか？`}
+                description="未入荷の分を取り消します。入荷済みの分は残ります。申請の購買状況は「手配中止」になります。"
+                confirmLabel="取り消す"
+                confirmKind="destructive"
+              />
+            )}
             {order.status === "ORDERED" && (
-              <Link to={`/orders/${order.id}/receipts`} className={buttonClass("secondary")}>
+              <ReasonDialog
+                intent="completeDelivery"
+                label="納入完了"
+                triggerKind="secondary"
+                title={`発注 ${order.id} の入荷を締めますか？`}
+                description="残りの数量を待たずに入荷を締めます。"
+                confirmLabel="納入完了にする"
+                confirmKind="primary"
+              />
+            )}
+            {order.status === "ORDERED" && (
+              <Link to={`/orders/${order.id}/receipts`} className={buttonClass("primary")}>
                 入荷の登録
               </Link>
             )}
@@ -206,7 +264,7 @@ export default function OrderDetail({ loaderData, actionData }: Route.ComponentP
         <dl className="mt-4 space-y-1 text-right text-sm">
           {order.taxSummary.map((row) => (
             <div key={row.taxCategory}>
-              <dt className="inline text-stone-600">{taxCategoryLabels[row.taxCategory]} 対象 </dt>
+              <dt className="inline text-muted-foreground">{taxCategoryLabels[row.taxCategory]} 対象 </dt>
               <dd className="inline tabular-nums">
                 {yen(row.subtotal)}　消費税 {yen(row.tax)}
               </dd>
@@ -223,7 +281,7 @@ export default function OrderDetail({ loaderData, actionData }: Route.ComponentP
         <p className="text-sm">
           採用した見積の金額：<span className="tabular-nums">{yen(order.quoteAmount)}</span>
           {order.hasQuoteFile && (
-            <a href={`/orders/${order.id}/quote-file`} className="ml-3 text-brand-700 underline">
+            <a href={`/orders/${order.id}/quote-file`} className="ml-3 text-primary underline">
               見積書をダウンロード
             </a>
           )}
@@ -244,7 +302,7 @@ export default function OrderDetail({ loaderData, actionData }: Route.ComponentP
       <Card title="入荷の記録">
         <Table head={["日付", "品目", "数量", "操作者", "理由", "検収", ""]} empty={hasReceipts ? undefined : "入荷はまだありません。"}>
           {order.receipts.map((receipt) => (
-            <tr key={receipt.id} className={receipt.isReversal || receipt.isReversed ? "text-stone-400" : undefined}>
+            <tr key={receipt.id} className={receipt.isReversal || receipt.isReversed ? "text-muted-foreground" : undefined}>
               <td className={cellClass}>{date(receipt.receivedOn)}</td>
               <td className={cellClass}>
                 {receipt.itemName}
@@ -257,7 +315,16 @@ export default function OrderDetail({ loaderData, actionData }: Route.ComponentP
               <td className={cellClass}>{receipt.inspectedAt ? dateTime(receipt.inspectedAt) : "—"}</td>
               <td className={cellClass}>
                 {viewer.isManager && !receipt.isReversal && !receipt.isReversed && !receipt.inspectedAt && (
-                  <ReasonForm intent="reverse" label="逆記録" kind="danger" receiptId={receipt.id} />
+                  <ReasonDialog
+                    intent="reverse"
+                    label="逆記録"
+                    triggerKind="danger"
+                    title="この入荷を打ち消しますか？"
+                    description={`「${receipt.itemName}」${receipt.quantity}点の入荷を打ち消す記録を残します。元の入荷は消えません。`}
+                    confirmLabel="逆記録する"
+                    confirmKind="destructive"
+                    receiptId={receipt.id}
+                  />
                 )}
               </td>
             </tr>
@@ -283,24 +350,6 @@ export default function OrderDetail({ loaderData, actionData }: Route.ComponentP
         </Table>
       </Card>
 
-      {(order.status === "ORDERED" || (viewer.isManager && editable)) && (
-        <Card title="発注を締める">
-          <div className="space-y-4">
-            {order.status === "ORDERED" && (
-              <div>
-                <p className="mb-2 text-sm text-stone-600">納入完了：残りの数量を待たずに入荷を締めます。</p>
-                <ReasonForm intent="completeDelivery" label="納入完了" kind="secondary" />
-              </div>
-            )}
-            {viewer.isManager && editable && (
-              <div>
-                <p className="mb-2 text-sm text-stone-600">取消：未入荷の分だけを取り消します（購買管理者）。</p>
-                <ReasonForm intent="cancel" label="取消" kind="danger" />
-              </div>
-            )}
-          </div>
-        </Card>
-      )}
     </>
   );
 }

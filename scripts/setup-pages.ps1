@@ -8,6 +8,7 @@ $env:AWS_PROFILE = "amazon-connect"
 
 Push-Location (Join-Path $root "infra/terraform/dev")
 $apiUrl = terraform output -raw api_url
+$workopsWebUrl = terraform output -raw workops_web_url
 $domain = terraform output -raw cognito_domain_base_url
 $clientId = terraform output -raw cognito_web_client_id
 $clientSecret = terraform output -raw cognito_web_client_secret
@@ -17,6 +18,7 @@ Push-Location (Join-Path $root "web")
 $sessionSecret = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
 $values = @{
   API_BASE_URL            = $apiUrl
+  WORKOPS_WEB_URL         = $workopsWebUrl
   COGNITO_DOMAIN_BASE_URL = $domain
   COGNITO_CLIENT_ID       = $clientId
   COGNITO_CLIENT_SECRET   = $clientSecret

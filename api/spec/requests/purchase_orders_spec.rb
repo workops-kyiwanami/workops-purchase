@@ -32,11 +32,12 @@ RSpec.describe "発注" do
 
   it "手配待ち一覧から、発注の明細に載った申請が消える" do
     request_a
-    query = "{ arrangementRequests { id } }"
+    query = "{ arrangementRequests { id } arrangementRequestCount }"
+    expect(graphql(staff, query, {})["data"]).to include("arrangementRequestCount" => 1)
     expect(graphql(staff, query, {}).dig("data", "arrangementRequests").size).to eq(1)
 
     graphql(staff, create_mutation, supplierId: supplier.id, lines: [ line(request_a) ])
-    expect(graphql(staff, query, {}).dig("data", "arrangementRequests")).to be_empty
+    expect(graphql(staff, query, {})["data"]).to eq("arrangementRequests" => [], "arrangementRequestCount" => 0)
   end
 
   it "変更は理由が要り、版が上がる" do
