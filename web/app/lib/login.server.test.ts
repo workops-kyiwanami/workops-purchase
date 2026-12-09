@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { needsRefresh, safeReturnTo } from "./login.server";
+import { needsRefresh, requireLogin, safeReturnTo } from "./login.server";
 import { decrypt, encrypt } from "./crypto.server";
+import type { Env } from "./context";
 
 describe("ログインのセッション", () => {
   it("Cookie の値は暗号化され、同じ鍵でだけ戻せる", async () => {
@@ -22,5 +23,26 @@ describe("ログインのセッション", () => {
     expect(safeReturnTo("//evil.example")).toBe("/");
     expect(safeReturnTo("https://evil.example")).toBe("/");
     expect(safeReturnTo(null)).toBe("/");
+  });
+});
+
+describe("手元のログイン", () => {
+  const env: Env = {
+    API_BASE_URL: "http://localhost:3000",
+    COGNITO_DOMAIN_BASE_URL: "https://auth.example.test",
+    COGNITO_CLIENT_ID: "client",
+    COGNITO_CLIENT_SECRET: "secret",
+    SESSION_SECRET: "session-secret",
+  };
+  const request = new Request("http://localhost:8788/orders/1");
+
+  it("LOCAL_LOGIN が 1 なら、ログインへ転送せずにトークンを返す", async () => {
+    await expect(requireLogin(request, { ...env, LOCAL_LOGIN: "1" })).resolves.toEqual({ accessToken: "local" });
+  });
+
+  it("LOCAL_LOGIN がなければ、ログインへ転送する", async () => {
+    const response = await requireLogin(request, env).catch((thrown: unknown) => thrown);
+    expect(response).toBeInstanceOf(Response);
+    expect((response as Response).headers.get("Location")).toBe("/login?returnTo=%2Forders%2F1");
   });
 });

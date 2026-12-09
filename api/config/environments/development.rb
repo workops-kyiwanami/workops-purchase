@@ -12,6 +12,13 @@ Rails.application.configure do
   # Show full error reports.
   config.consider_all_requests_local = true
 
+  # 手元には Cognito がないため、トークンを確かめず、WorkOps の local と同じ疑似ユーザー（既定は kthm-manager）として扱う。
+  # auth_time は起動時刻にし、利用者の写しを起動ごとに1回だけ workops-api から取り直す。
+  config.x.local_login = {
+    sub: ENV.fetch("WORKOPS_LOCAL_COGNITO_SUB", "00000000-0000-0000-0000-000000000003"),
+    auth_time: Time.now.to_i
+  }
+
   # Enable server timing.
   config.server_timing = true
 

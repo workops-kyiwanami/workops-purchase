@@ -34,7 +34,34 @@ npm test
 npm run dev:pages
 ```
 
-`npm run dev:pages` は workerd で SSR します。`web/.dev.vars` に、下の「Cloudflare Pages の環境変数」と同じ名前で値を入れます（コミットしません）。
+`npm run dev:pages` は workerd で SSR し、dev の Cognito でログインします。`web/.env.cognito` に、下の「Cloudflare Pages の環境変数」と同じ名前で値を入れます（コミットしません）。
+
+`web/.dev.vars` は置きません。Pages の手元の開発では、`.dev.vars` があると `--env-file` で渡したファイルが読まれないためです。
+
+### Cognito なしで動かす
+
+手元では Cognito のログインを飛ばし、WorkOps の local と同じ疑似ユーザー（既定は kthm-manager）として動かします。
+
+- Web：`web/.env.local` の `LOCAL_LOGIN=1` で、ログインを飛ばします。
+- API：development 環境では、アクセストークンを確かめません。利用者の写しは、手元の workops-api から取ります。利用者を変えるときは、`WORKOPS_LOCAL_COGNITO_SUB` を設定します。
+
+次の順に起動します。
+
+1. WorkOps の MySQL と WorkOps を起動します（workops-web の `docs/setup-and-run.md`）。
+2. workops-api を `local` プロファイルで起動します（同じ文書の「workops-apiの起動」。ポートは 8081）。
+3. 購買の API を起動します。
+
+   ```powershell
+   docker compose up -d mysql api
+   ```
+
+4. Web を起動します。
+
+   ```powershell
+   cd web
+   Copy-Item .env.local.example .env.local
+   npm run dev:local
+   ```
 
 API のスキーマを変えたら、`schema.graphql` を書き出してコミットします。Web の型はここから作ります。
 

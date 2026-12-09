@@ -46,8 +46,16 @@ export function safeReturnTo(value: string | null): string {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 }
 
+/** 手元には Cognito がないため、ログインを飛ばす。購買 api も development では決まった利用者として扱う。 */
+function isLocalLogin(env: Env): boolean {
+  return env.LOCAL_LOGIN === "1";
+}
+
+const LOCAL_ACCESS_TOKEN = "local";
+
 export async function startLogin(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  if (isLocalLogin(env)) return redirect(safeReturnTo(url.searchParams.get("returnTo")));
   const login: LoginState = {
     state: randomToken(),
     codeVerifier: randomToken(),
@@ -126,6 +134,7 @@ export function needsRefresh(session: Session, nowSeconds: number): boolean {
 
 /** ログインしていなければログインへ転送する。期限が近ければリフレッシュトークンで取り直す。 */
 export async function requireLogin(request: Request, env: Env): Promise<Authentication> {
+  if (isLocalLogin(env)) return { accessToken: LOCAL_ACCESS_TOKEN };
   const url = new URL(request.url);
   const toLogin = () => redirect(`/login?returnTo=${encodeURIComponent(url.pathname + url.search)}`);
   const raw = readCookie(request, SESSION_COOKIE);
@@ -141,6 +150,7 @@ export async function requireLogin(request: Request, env: Env): Promise<Authenti
 }
 
 export function logout(request: Request, env: Env): Response {
+  if (isLocalLogin(env)) return redirect("/");
   const logoutUrl = new URL("/logout", env.COGNITO_DOMAIN_BASE_URL);
   logoutUrl.search = new URLSearchParams({
     client_id: env.COGNITO_CLIENT_ID,

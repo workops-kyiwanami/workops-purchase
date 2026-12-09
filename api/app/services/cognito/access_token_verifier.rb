@@ -5,7 +5,12 @@ module Cognito
   class AccessTokenVerifier
     class InvalidToken < StandardError; end
 
+    # development の config.x.local_login があれば、手元用の検証役を返す。
     def self.from_env
+      # config.x は未設定のキーに空の入れ物を返すため、presence で確かめる。
+      local_login = Rails.configuration.x.local_login.presence
+      return LocalLogin::AccessTokenVerifier.new(**local_login) if local_login
+
       region = ENV.fetch("AWS_REGION")
       new(issuer: "https://cognito-idp.#{region}.amazonaws.com/#{ENV.fetch('COGNITO_USER_POOL_ID')}",
           client_id: ENV.fetch("COGNITO_WEB_CLIENT_ID"))

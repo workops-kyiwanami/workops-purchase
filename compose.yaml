@@ -24,6 +24,8 @@ services:
       DB_HOST: mysql
       DB_USERNAME: root
       DB_PASSWORD: purchase
+      # 手元の workops-api（local プロファイル、ホストの 8081）。
+      WORKOPS_API_BASE_URL: http://host.docker.internal:8081
     depends_on:
       mysql:
         condition: service_healthy

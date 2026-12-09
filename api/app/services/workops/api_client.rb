@@ -8,7 +8,11 @@ module Workops
     class Error < StandardError; end
     class NotFound < Error; end
 
+    # development の config.x.local_login があれば、Cognito でトークンを取らない。
+    # 手元の workops-api は local プロファイルで、トークンを確かめない。
     def self.from_env
+      return new(base_url: ENV.fetch("WORKOPS_API_BASE_URL"), token: "local") if Rails.configuration.x.local_login.present?
+
       new(
         base_url: ENV.fetch("WORKOPS_API_BASE_URL"),
         token_url: "#{ENV.fetch('COGNITO_DOMAIN_BASE_URL')}/oauth2/token",
@@ -17,11 +21,12 @@ module Workops
       )
     end
 
-    def initialize(base_url:, token_url:, client_id:, client_secret:)
+    def initialize(base_url:, token_url: nil, client_id: nil, client_secret: nil, token: nil)
       @base_url = base_url
       @token_url = token_url
       @client_id = client_id
       @client_secret = client_secret
+      @token = token
     end
 
     def find_request(company_id, request_id)
@@ -73,6 +78,8 @@ module Workops
 
     # トークンは期限の1分前まで使い回す。
     def access_token
+      return @token if @token
+
       cache_key = "workops-api-token:#{@client_id}"
       Rails.cache.read(cache_key) || fetch_access_token.then do |body|
         Rails.cache.write(cache_key, body.fetch("access_token"), expires_in: body.fetch("expires_in").to_i - 60)

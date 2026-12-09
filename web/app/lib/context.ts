@@ -9,6 +9,8 @@ export interface Env {
   SESSION_SECRET: string;
   /** WorkOps の URL。共通ヘッダーの申請・資産・管理のリンクに使う。 */
   WORKOPS_WEB_URL: string;
+  /** 手元の `.env.local` だけで "1" にする。Cognito のログインを飛ばし、購買 api の手元用の利用者として扱う。 */
+  LOCAL_LOGIN?: string;
 }
 
 export const envContext = createContext<Env>();

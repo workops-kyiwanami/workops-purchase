@@ -5,7 +5,8 @@
   "scripts": {
     "build": "npm run codegen && react-router build",
     "codegen": "graphql-codegen --config codegen.ts",
-    "dev:pages": "npm run build && wrangler pages dev",
+    "dev:pages": "npm run build && wrangler pages dev --env-file .env.cognito",
+    "dev:local": "npm run build && wrangler pages dev --env-file .env.local",
     "deploy": "wrangler pages deploy",
     "test": "vitest run",
     "typecheck": "npm run codegen && react-router typegen && tsc"
