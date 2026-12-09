@@ -25,12 +25,12 @@ function renderForm() {
 describe("発注の入力（P-03）", () => {
   it("税率ごとに切り捨てた税込の合計を見せ、行を足すと合計が変わる", () => {
     renderForm();
-    expect(screen.getByText("2,197円")).toBeTruthy(); // 1,998円 + 消費税199円
+    expect(screen.getByText("¥2,197")).toBeTruthy(); // 1,998円 + 消費税199円
 
     fireEvent.click(screen.getByRole("button", { name: "行を足す" }));
     const prices = screen.getAllByLabelText("単価（円）");
     fireEvent.change(prices[1], { target: { value: "100" } });
-    expect(screen.getByText("2,307円")).toBeTruthy(); // 2,098円 + 消費税209円
+    expect(screen.getByText("¥2,307")).toBeTruthy(); // 2,098円 + 消費税209円
   });
 
   it("編集では理由の入力を求める", () => {

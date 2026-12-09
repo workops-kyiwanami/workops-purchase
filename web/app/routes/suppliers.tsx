@@ -68,7 +68,6 @@ function SupplierDialog({ supplier }: { supplier?: Supplier }) {
   return (
     <ConfirmDialog
       title={supplier ? "仕入先を編集" : "仕入先を登録"}
-      description="仕入先の名簿です。仕入先はログインしません。"
       trigger={(open) =>
         supplier ? (
           <button type="button" onClick={open} className="text-left font-normal text-primary hover:underline">
@@ -85,11 +84,17 @@ function SupplierDialog({ supplier }: { supplier?: Supplier }) {
         <Form method="post" onSubmit={close} className="space-y-4">
           <input type="hidden" name="intent" value={supplier ? "update" : "create"} />
           {supplier && <input type="hidden" name="id" value={supplier.id} />}
-          <Field label="名称">
+          <Field label="名称" required>
             <input name="name" required maxLength={100} defaultValue={supplier?.name} className={inputClass} />
           </Field>
-          <Field label="登録番号" hint="T と13桁の数字">
-            <input name="registrationNumber" pattern="T\d{13}" defaultValue={supplier?.registrationNumber ?? ""} className={`${inputClass} font-num`} />
+          <Field label="登録番号" hint="適格請求書発行事業者の登録番号です。任意です。">
+            <input
+              name="registrationNumber"
+              pattern="T\d{13}"
+              placeholder="T と13桁の数字"
+              defaultValue={supplier?.registrationNumber ?? ""}
+              className={`${inputClass} font-num`}
+            />
           </Field>
           {supplier && (
             <label className="flex items-center gap-2 text-sm">

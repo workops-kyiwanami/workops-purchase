@@ -1,5 +1,5 @@
 import { Form, Link, redirect } from "react-router";
-import { buttonClass, Card, cellClass, ErrorMessage, Field, inputClass, numberCellClass, PageHeader, Table } from "~/components/ui";
+import { buttonClass, Card, cellClass, ErrorMessage, Field, FormFooter, inputClass, numberCellClass, PageHeader, Table } from "~/components/ui";
 import { graphql } from "~/gql";
 import { apiClient, mutate } from "~/lib/api.server";
 import { today } from "~/lib/format";
@@ -72,7 +72,14 @@ export default function OrderReceipts({ loaderData, actionData }: Route.Componen
   const { order } = loaderData;
   return (
     <>
-      <PageHeader title={`発注 ${order.id} の入荷`} description={`${order.supplier.name}。届いた数量を明細ごとに入れます。`} />
+      <PageHeader
+        title={`発注 ${order.id} の入荷`}
+        breadcrumb={
+          <>
+            <Link to="/orders">発注</Link> ／ <Link to={`/orders/${order.id}`}>発注 {order.id}</Link> ／ 入荷の登録
+          </>
+        }
+      />
       <ErrorMessage message={actionData?.error} />
       {order.status !== "ORDERED" ? (
         <Card>
@@ -82,11 +89,11 @@ export default function OrderReceipts({ loaderData, actionData }: Route.Componen
         <Form method="post">
           <Card>
             <div className="mb-4 max-w-xs">
-              <Field label="入荷日">
-                <input type="date" name="receivedOn" required defaultValue={today()} className={inputClass} />
+              <Field label="入荷日" required>
+                <input type="date" name="receivedOn" required defaultValue={today()} className={`${inputClass} font-num`} />
               </Field>
             </div>
-            <Table head={["品目", "発注数", "入荷済", "残り", "今回の入荷数"]}>
+            <Table head={["品目", "発注数", "入荷済", "残り", "今回の入荷数"]} numeric={[1, 2, 3]}>
               {order.lines.map((line) => (
                 <tr key={line.id}>
                   <td className={cellClass}>{line.itemName}</td>
@@ -104,7 +111,7 @@ export default function OrderReceipts({ loaderData, actionData }: Route.Componen
                           max={line.remainingQuantity}
                           step={1}
                           defaultValue={0}
-                          className={`${inputClass} w-24`}
+                          className={`${inputClass} w-24 font-num`}
                         />
                       </label>
                     )}
@@ -113,17 +120,17 @@ export default function OrderReceipts({ loaderData, actionData }: Route.Componen
               ))}
             </Table>
           </Card>
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" name="intent" value="record" className={buttonClass("primary")}>
-              入荷を登録する
-            </button>
+          <FormFooter>
+            <Link to={`/orders/${order.id}`} className={buttonClass("secondary")}>
+              やめる
+            </Link>
             <button type="submit" name="intent" value="all" className={buttonClass("secondary")}>
               残りを一括入荷する
             </button>
-            <Link to={`/orders/${order.id}`} className={buttonClass("secondary")}>
-              キャンセル
-            </Link>
-          </div>
+            <button type="submit" name="intent" value="record" className={buttonClass("primary")}>
+              入荷を登録する
+            </button>
+          </FormFooter>
         </Form>
       )}
     </>

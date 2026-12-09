@@ -1,4 +1,4 @@
-import { redirect } from "react-router";
+import { Link, redirect } from "react-router";
 import { OrderForm } from "~/components/order-form";
 import { PageHeader } from "~/components/ui";
 import { graphql } from "~/gql";
@@ -82,7 +82,14 @@ export default function OrderEdit({ loaderData, actionData }: Route.ComponentPro
   const { order, requests, suppliers } = loaderData;
   return (
     <>
-      <PageHeader title={`発注 ${order.id} の編集`} description={`保存すると第${order.version + 1}版になります。入荷のある発注は変更できません。`} />
+      <PageHeader
+        title={`発注 ${order.id} を編集`}
+        breadcrumb={
+          <>
+            <Link to="/orders">発注</Link> ／ <Link to={`/orders/${order.id}`}>発注 {order.id}</Link> ／ 編集
+          </>
+        }
+      />
       <OrderForm
         mode="edit"
         suppliers={suppliers}

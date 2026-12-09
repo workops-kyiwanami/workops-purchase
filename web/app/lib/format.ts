@@ -16,8 +16,9 @@ export const taxCategoryLabels: Record<TaxCategory, string> = {
   EXEMPT: "非課税",
 };
 
+/** 金額は「¥」付きの整数で、桁区切りを入れる（デザインシステム：¥156,750）。 */
 export function yen(amount: number | null | undefined): string {
-  return amount == null ? "—" : `${amount.toLocaleString("ja-JP")}円`;
+  return amount == null ? "—" : `¥${amount.toLocaleString("ja-JP")}`;
 }
 
 export function date(value: string | null | undefined): string {

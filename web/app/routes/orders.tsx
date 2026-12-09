@@ -1,6 +1,6 @@
 import { Form, Link } from "react-router";
 import { StatusBadge } from "~/components/status-badge";
-import { buttonClass, Card, cellClass, Field, inputClass, numberCellClass, PageHeader, Table } from "~/components/ui";
+import { buttonClass, Card, cellClass, inputClass, numberCellClass, PageHeader, Table } from "~/components/ui";
 import { graphql } from "~/gql";
 import { apiClient } from "~/lib/api.server";
 import { date, orderStatuses, orderStatusLabels, yen } from "~/lib/format";
@@ -46,34 +46,37 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
   const { purchaseOrders, suppliers, status, supplierId } = loaderData;
   return (
     <>
-      <PageHeader title="発注" description="発注を状態と仕入先で絞り込みます。" />
+      <PageHeader title="発注" />
       <Card>
-        <Form method="get" className="mb-4 flex flex-wrap items-end gap-3">
-          <Field label="状態">
-            <select name="status" defaultValue={status ?? ""} className={inputClass}>
-              <option value="">すべて</option>
+        {/* 表の上の絞り込み。選んだ値が分かるよう、選択肢に「状態：」「仕入先：」を付ける。 */}
+        <Form method="get" className="mb-4 flex flex-wrap items-center gap-2">
+          <label>
+            <span className="sr-only">状態</span>
+            <select name="status" defaultValue={status ?? ""} className={`${inputClass} w-auto`}>
+              <option value="">状態：すべて</option>
               {orderStatuses.map((value) => (
                 <option key={value} value={value}>
-                  {orderStatusLabels[value]}
+                  状態：{orderStatusLabels[value]}
                 </option>
               ))}
             </select>
-          </Field>
-          <Field label="仕入先">
-            <select name="supplierId" defaultValue={supplierId ?? ""} className={inputClass}>
-              <option value="">すべて</option>
+          </label>
+          <label>
+            <span className="sr-only">仕入先</span>
+            <select name="supplierId" defaultValue={supplierId ?? ""} className={`${inputClass} w-auto`}>
+              <option value="">仕入先：すべて</option>
               {suppliers.map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
-                  {supplier.name}
+                  仕入先：{supplier.name}
                 </option>
               ))}
             </select>
-          </Field>
+          </label>
           <button type="submit" className={buttonClass("secondary")}>
             絞り込む
           </button>
         </Form>
-        <Table head={["発注番号", "状態", "仕入先", "品目", "合計（税込）", "作成日", "発注日"]} empty={purchaseOrders.length ? undefined : "発注はありません。"}>
+        <Table head={["発注番号", "状態", "仕入先", "品目", "合計（税込）", "作成日", "発注日"]} numeric={[4, 5, 6]} empty={purchaseOrders.length ? undefined : "発注はありません。"}>
           {purchaseOrders.map((order) => (
             <tr key={order.id}>
               <td className={cellClass}>
@@ -88,8 +91,8 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
               <td className={cellClass}>{order.supplier.name}</td>
               <td className={cellClass}>{order.lines.map((line) => line.itemName).join("、")}</td>
               <td className={numberCellClass}>{yen(order.total)}</td>
-              <td className={cellClass}>{date(order.createdAt)}</td>
-              <td className={cellClass}>{date(order.orderedAt)}</td>
+              <td className={numberCellClass}>{date(order.createdAt)}</td>
+              <td className={numberCellClass}>{date(order.orderedAt)}</td>
             </tr>
           ))}
         </Table>

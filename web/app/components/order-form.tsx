@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Form, Link } from "react-router";
-import { buttonClass, Card, ErrorMessage, Field, inputClass } from "~/components/ui";
+import { buttonClass, Card, ErrorMessage, Field, fileInputClass, FormFooter, inputClass, smallButtonClass } from "~/components/ui";
 import type { TaxCategory } from "~/gql/graphql";
 import { taxCategories, taxCategoryLabels, yen } from "~/lib/format";
 
@@ -59,7 +59,7 @@ export function OrderForm({ mode, suppliers, requests, defaultSupplierId, defaul
       <ErrorMessage message={error} />
       <Card title="仕入先と見積">
         <div className="grid gap-4 md:grid-cols-3">
-          <Field label="仕入先">
+          <Field label="仕入先" required>
             <select name="supplierId" required defaultValue={defaultSupplierId ?? ""} className={inputClass}>
               <option value="" disabled>
                 選んでください
@@ -72,93 +72,120 @@ export function OrderForm({ mode, suppliers, requests, defaultSupplierId, defaul
             </select>
           </Field>
           <Field label="採用した見積の金額（円）">
-            <input name="quoteAmount" type="number" min={0} step={1} defaultValue={defaultQuoteAmount ?? ""} className={inputClass} />
+            <input name="quoteAmount" type="number" min={0} step={1} defaultValue={defaultQuoteAmount ?? ""} className={`${inputClass} font-num`} />
           </Field>
           <Field label="見積書" hint={mode === "edit" ? "選ぶと見積書を差し替えます。" : undefined}>
-            <input type="file" name="quoteFile" accept=".pdf,image/*" className="block w-full text-sm" />
+            <input type="file" name="quoteFile" accept=".pdf,image/*" className={fileInputClass} />
           </Field>
         </div>
       </Card>
 
-      <Card title="明細" actions={<button type="button" onClick={addLine} className={buttonClass("secondary")}>行を足す</button>}>
-        <div className="space-y-3">
-          {lines.map((line, index) => (
-            <fieldset key={index} className="grid gap-3 rounded-md border border-border p-3 md:grid-cols-[2fr_2fr_1fr_1fr_1fr_auto]">
-              <legend className="sr-only">明細 {index + 1}</legend>
-              <Field label="申請">
-                <select name="lineRequestId" value={line.arrangementRequestId} onChange={(event) => update(index, { arrangementRequestId: event.target.value })} className={inputClass}>
-                  {requests.map((request) => (
-                    <option key={request.id} value={request.id}>
-                      {request.requestId}：{request.title}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="品目">
-                <input name="lineItemName" required value={line.itemName} onChange={(event) => update(index, { itemName: event.target.value })} className={inputClass} />
-              </Field>
-              <Field label="数量">
-                <input name="lineQuantity" type="number" min={1} step={1} required value={line.quantity} onChange={(event) => update(index, { quantity: event.target.value })} className={inputClass} />
-              </Field>
-              <Field label="単価（円）">
-                <input name="lineUnitPrice" type="number" min={0} step={1} required value={line.unitPrice} onChange={(event) => update(index, { unitPrice: event.target.value })} className={inputClass} />
-              </Field>
-              <Field label="税区分">
-                <select name="lineTaxCategory" value={line.taxCategory} onChange={(event) => update(index, { taxCategory: event.target.value as TaxCategory })} className={inputClass}>
-                  {taxCategories.map((category) => (
-                    <option key={category} value={category}>
-                      {taxCategoryLabels[category]}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <div className="flex items-end">
-                <button
-                  type="button"
-                  disabled={lines.length === 1}
-                  onClick={() => setLines((current) => current.filter((_, lineIndex) => lineIndex !== index))}
-                  className={buttonClass("danger")}
-                >
-                  削除
-                </button>
-              </div>
-            </fieldset>
-          ))}
-        </div>
-        <dl className="mt-4 space-y-1 text-right text-sm">
+      {/* 明細は行を足して入れる例外のフォームなので、1行に1明細の表にする。 */}
+      <Card title="明細" actions={<button type="button" onClick={addLine} className={smallButtonClass("secondary")}>行を足す</button>}>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-caption text-muted-foreground">
+              <th scope="col" className="pr-2 pb-1 font-normal">申請</th>
+              <th scope="col" className="pr-2 pb-1 font-normal">品目</th>
+              <th scope="col" className="w-24 pr-2 pb-1 font-normal">数量</th>
+              <th scope="col" className="w-32 pr-2 pb-1 font-normal">単価（円）</th>
+              <th scope="col" className="w-28 pr-2 pb-1 font-normal">税区分</th>
+              <th scope="col" className="pb-1" />
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line, index) => (
+              <tr key={index}>
+                <td className="py-1 pr-2 align-top">
+                  <label>
+                    <span className="sr-only">申請</span>
+                    <select name="lineRequestId" value={line.arrangementRequestId} onChange={(event) => update(index, { arrangementRequestId: event.target.value })} className={inputClass}>
+                      {requests.map((request) => (
+                        <option key={request.id} value={request.id}>
+                          {request.requestId}：{request.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </td>
+                <td className="py-1 pr-2 align-top">
+                  <label>
+                    <span className="sr-only">品目</span>
+                    <input name="lineItemName" required value={line.itemName} onChange={(event) => update(index, { itemName: event.target.value })} className={inputClass} />
+                  </label>
+                </td>
+                <td className="py-1 pr-2 align-top">
+                  <label>
+                    <span className="sr-only">数量</span>
+                    <input name="lineQuantity" type="number" min={1} step={1} required value={line.quantity} onChange={(event) => update(index, { quantity: event.target.value })} className={`${inputClass} font-num`} />
+                  </label>
+                </td>
+                <td className="py-1 pr-2 align-top">
+                  <label>
+                    <span className="sr-only">単価（円）</span>
+                    <input name="lineUnitPrice" type="number" min={0} step={1} required value={line.unitPrice} onChange={(event) => update(index, { unitPrice: event.target.value })} className={`${inputClass} font-num`} />
+                  </label>
+                </td>
+                <td className="py-1 pr-2 align-top">
+                  <label>
+                    <span className="sr-only">税区分</span>
+                    <select name="lineTaxCategory" value={line.taxCategory} onChange={(event) => update(index, { taxCategory: event.target.value as TaxCategory })} className={inputClass}>
+                      {taxCategories.map((category) => (
+                        <option key={category} value={category}>
+                          {taxCategoryLabels[category]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </td>
+                <td className="py-1 align-middle">
+                  <button
+                    type="button"
+                    disabled={lines.length === 1}
+                    onClick={() => setLines((current) => current.filter((_, lineIndex) => lineIndex !== index))}
+                    className={smallButtonClass("ghost")}
+                  >
+                    削除
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <dl className="mt-4 text-right text-sm text-muted-foreground">
           {subtotals
             .filter((row) => row.subtotal > 0)
             .map((row) => (
               <div key={row.category}>
-                <dt className="inline text-muted-foreground">{taxCategoryLabels[row.category]} 対象 </dt>
-                <dd className="inline tabular-nums">
+                <dt className="inline">{taxCategoryLabels[row.category]} 対象 </dt>
+                <dd className="inline font-num">
                   {yen(row.subtotal)}　消費税 {yen(row.tax)}
                 </dd>
               </div>
             ))}
-          <div className="text-base font-semibold">
+          <div className="text-lg/7 font-bold text-foreground">
             <dt className="inline">合計（税込） </dt>
-            <dd className="inline tabular-nums">{yen(total)}</dd>
+            <dd className="inline font-num">{yen(total)}</dd>
           </div>
         </dl>
       </Card>
 
       {mode === "edit" && (
         <Card title="変更の理由">
-          <Field label="理由" hint="版として記録します。">
+          <Field label="理由" hint="版として記録します。" required>
             <input name="reason" required className={inputClass} />
           </Field>
         </Card>
       )}
 
-      <div className="flex gap-2">
-        <button type="submit" className={buttonClass("primary")}>
-          {mode === "create" ? "作成する" : "変更を保存する"}
-        </button>
+      <FormFooter>
         <Link to={cancelTo} className={buttonClass("secondary")}>
-          キャンセル
+          やめる
         </Link>
-      </div>
+        <button type="submit" className={buttonClass("primary")}>
+          {mode === "create" ? "作成" : "保存"}
+        </button>
+      </FormFooter>
     </Form>
   );
 }

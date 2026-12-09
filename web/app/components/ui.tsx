@@ -1,15 +1,38 @@
 import { useId, useRef, type ReactNode } from "react";
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+/**
+ * ページの見出し。上にパンくず、見出しの横に状態のバッジや件数、右端に操作を置く（デザインシステムの PageHeader）。
+ * 説明は見出しの下に置く。
+ */
+export function PageHeader({
+  title,
+  description,
+  actions,
+  breadcrumb,
+  badges,
+}: {
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+  breadcrumb?: ReactNode;
+  badges?: ReactNode;
+}) {
   return (
     <header className="mb-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{title}</h1>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {breadcrumb && <nav className="mb-1 text-caption text-muted-foreground [&_a]:text-muted-foreground [&_a]:underline">{breadcrumb}</nav>}
+      <div className="flex flex-wrap items-end gap-3">
+        <h1 className="text-2xl/[34px] font-bold">{title}</h1>
+        {badges && <div className="flex items-center gap-2 pb-1">{badges}</div>}
+        {actions && <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {description && <p className="mt-1 text-muted-foreground">{description}</p>}
     </header>
   );
+}
+
+/** 見出しの横に置く件数（例：1件）。 */
+export function Count({ children }: { children: ReactNode }) {
+  return <span className="font-num text-xs text-muted-foreground">{children}</span>;
 }
 
 export function Card({ title, children, actions }: { title?: string; children: ReactNode; actions?: ReactNode }) {
@@ -31,6 +54,7 @@ const buttonStyles = {
   secondary: "border border-input bg-card text-foreground hover:bg-accent",
   danger: "border border-input bg-card text-destructive hover:bg-destructive-subtle",
   destructive: "bg-destructive text-destructive-foreground",
+  ghost: "text-foreground hover:bg-accent",
 } as const;
 
 const buttonBase =
@@ -49,13 +73,36 @@ export function smallButtonClass(kind: keyof typeof buttonStyles): string {
 export const inputClass =
   "h-10 w-full rounded-sm border border-input bg-card px-3 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+/** ファイルの選択。選ぶボタンは outline の Button と同じ見た目にする（Tailwind の file: で整える）。 */
+export const fileInputClass =
+  "block w-full text-sm text-muted-foreground file:mr-3 file:inline-flex file:h-10 file:cursor-pointer file:rounded-sm file:border file:border-input file:bg-card file:px-4 file:text-sm file:font-bold file:text-foreground hover:file:bg-accent";
+
+/** ラベルつきの入力欄。required で「必須」を添える。 */
+export function Field({ label, children, hint, required }: { label: string; children: ReactNode; hint?: string; required?: boolean }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm">{label}</span>
+      <span className="mb-1 block text-sm">
+        {label}
+        {required && <span className="ml-2 text-xs text-muted-foreground">必須</span>}
+      </span>
       {children}
       {hint && <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>}
     </label>
+  );
+}
+
+/** フォームの下の操作。右寄せで、やめる・確定の順に並べる。 */
+export function FormFooter({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap justify-end gap-2 border-t pt-4">{children}</div>;
+}
+
+/** 操作の結果を知らせる通知。ヘッダーの下の右上に出す。 */
+export function Toast({ title, description }: { title: string; description?: string }) {
+  return (
+    <div role="status" className="fixed top-18 right-4 z-10 w-95 max-w-[calc(100%-2rem)] rounded-md bg-card px-4 py-3 text-sm shadow-panel">
+      <b className="block">{title}</b>
+      {description && <p className="text-muted-foreground">{description}</p>}
+    </div>
   );
 }
 
@@ -68,17 +115,18 @@ export function ErrorMessage({ message }: { message?: string | null }) {
   );
 }
 
-export function Table({ head, children, empty }: { head: string[]; children: ReactNode; empty?: string }) {
+/** 表。numeric に数値の列（金額・数量・日付）の位置を渡すと、見出しも右寄せにし、縦の桁罫を引く。 */
+export function Table({ head, children, empty, numeric }: { head: string[]; children: ReactNode; empty?: string; numeric?: number[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead>
           <tr>
-            {head.map((heading) => (
+            {head.map((heading, index) => (
               <th
-                key={heading}
+                key={`${index}-${heading}`}
                 scope="col"
-                className="whitespace-nowrap border-b-3 border-double border-rule bg-muted px-4 py-2 text-caption font-normal text-muted-foreground"
+                className={`whitespace-nowrap border-b-3 border-double border-rule bg-muted px-4 py-2 text-caption font-normal text-muted-foreground ${numeric?.includes(index) ? "border-l text-right" : ""}`}
               >
                 {heading}
               </th>
@@ -93,7 +141,7 @@ export function Table({ head, children, empty }: { head: string[]; children: Rea
 }
 
 export const cellClass = "px-4 py-3 align-top";
-export const numberCellClass = "px-4 py-3 text-right font-num tabular-nums align-top";
+export const numberCellClass = "border-l px-4 py-3 text-right font-num tabular-nums align-top";
 
 /**
  * 取り消せない操作の前に開く確認ダイアログ。ブラウザ標準の dialog を showModal で開く。
@@ -107,7 +155,7 @@ export function ConfirmDialog({
 }: {
   trigger: (open: () => void) => ReactNode;
   title: string;
-  description: string;
+  description?: string;
   children: (close: () => void) => ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -123,7 +171,7 @@ export function ConfirmDialog({
         className="m-auto w-110 max-w-[calc(100%-2rem)] rounded-md bg-card p-6 text-foreground shadow-panel backdrop:bg-black/50"
       >
         <h2 id={titleId} className="text-lg font-bold">{title}</h2>
-        <p className="mt-2">{description}</p>
+        {description && <p className="mt-2">{description}</p>}
         <div className="mt-4">{children(close)}</div>
       </dialog>
     </>
