@@ -11,17 +11,22 @@ module Workops
     # development の config.x.local_login があれば、Cognito でトークンを取らない。
     # 手元の workops-api は local プロファイルで、トークンを確かめない。
     def self.from_env
-      return new(base_url: ENV.fetch("WORKOPS_API_BASE_URL"), token: "local") if Rails.configuration.x.local_login.present?
+      if Rails.configuration.x.local_login.present?
+        return new(base_url: ENV.fetch("WORKOPS_API_BASE_URL"), token_url: nil, client_id: nil, client_secret: nil,
+                   token: "local")
+      end
 
       new(
         base_url: ENV.fetch("WORKOPS_API_BASE_URL"),
         token_url: "#{ENV.fetch('COGNITO_DOMAIN_BASE_URL')}/oauth2/token",
         client_id: ENV.fetch("WORKOPS_API_CLIENT_ID"),
-        client_secret: ENV.fetch("WORKOPS_API_CLIENT_SECRET")
+        client_secret: ENV.fetch("WORKOPS_API_CLIENT_SECRET"),
+        token: nil
       )
     end
 
-    def initialize(base_url:, token_url: nil, client_id: nil, client_secret: nil, token: nil)
+    # token を渡したときは、Cognito でトークンを取らずにそれを使う。
+    def initialize(base_url:, token_url:, client_id:, client_secret:, token:)
       @base_url = base_url
       @token_url = token_url
       @client_id = client_id
