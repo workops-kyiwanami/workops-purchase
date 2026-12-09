@@ -8,7 +8,7 @@ ja:
     attributes:
       supplier:
         name: 仕入先名
-        registration_number: 登録番号
+        registration_number: インボイスの登録番号
       purchase_order:
         supplier: 仕入先
         quote_amount: 見積金額
@@ -16,7 +16,7 @@ ja:
         item_name: 品目
         quantity: 数量
         unit_price: 単価
-        tax_category: 税区分
+        tax_category: 税率
         arrangement_request: 申請
       receipt:
         quantity: 入荷数
@@ -24,7 +24,7 @@ ja:
     format: "%{attribute}%{message}"
     messages:
       blank: を入力してください
-      taken: はすでに使われています
+      taken: は既に使用されています
       too_long: は%{count}文字以内で入力してください
       inclusion: が正しくありません
       invalid: が正しくありません
@@ -33,7 +33,7 @@ ja:
       greater_than: は%{count}より大きい値にしてください
       greater_than_or_equal_to: は%{count}以上にしてください
       other_than: は%{count}以外にしてください
-      required: を選んでください
+      required: を選択してください
       restrict_dependent_destroy:
         has_many: "%{record}があるため削除できません"
         has_one: "%{record}があるため削除できません"

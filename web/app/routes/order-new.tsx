@@ -1,7 +1,6 @@
 import { Link, redirect } from "react-router";
 import { OrderForm } from "~/components/order-form";
 import { PageHeader } from "~/components/ui";
-import { StatusBadge } from "~/components/status-badge";
 import { graphql } from "~/gql";
 import { apiClient, mutate } from "~/lib/api.server";
 import { parseOrderForm, uploadQuoteFile } from "~/lib/order-form.server";
@@ -60,15 +59,26 @@ export default function OrderNew({ loaderData, actionData }: Route.ComponentProp
   const { requests, suppliers } = loaderData;
   const breadcrumb = (
     <>
-      <Link to="/arrangements">手配待ち</Link> ／ 発注の作成
+      <Link to="/orders">発注</Link> ／ 発注の作成
     </>
   );
   if (requests.length === 0) {
-    return <PageHeader title="発注を作成" breadcrumb={breadcrumb} description="手配待ち一覧で申請を選んでください。" />;
+    return (
+      <PageHeader
+        title="発注の作成"
+        breadcrumb={breadcrumb}
+        description={
+          <>
+            <Link to="/arrangements" className="text-primary underline">手配待ち</Link>で、発注する申請を選択してください。
+          </>
+        }
+      />
+    );
   }
   return (
     <>
-      <PageHeader title="発注を作成" breadcrumb={breadcrumb} badges={<StatusBadge status="DRAFT" />} />
+      {/* まだ保存していないので、状態のバッジは出さない */}
+      <PageHeader title="発注の作成" breadcrumb={breadcrumb} />
       <OrderForm
         mode="create"
         suppliers={suppliers}

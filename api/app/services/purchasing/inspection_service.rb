@@ -1,5 +1,5 @@
 module Purchasing
-  # 検収。入荷をまとめて検収し、資産の候補として WorkOps の受け入れ待ちに送る。
+  # 検収。入荷をまとめて検収し、資産の候補として WorkOps の資産登録待ちに送る。
   class InspectionService
     def initialize(user, api_client)
       @user = user
@@ -12,7 +12,7 @@ module Purchasing
       raise NotFound, "入荷が見つかりません。" if receipts.size != receipt_ids.uniq.size
 
       receipts.each do |receipt|
-        raise Error, "逆記録した入荷は検収できません。" if receipt.reversal? || receipt.reversed?
+        raise Error, "取り消した入荷は検収できません。" if receipt.reversal? || receipt.reversed?
         raise Error, "すでに検収した入荷です。" if receipt.inspected?
       end
       # WorkOps は入荷IDで重複を捨てるため、途中で失敗しても送り直せる。

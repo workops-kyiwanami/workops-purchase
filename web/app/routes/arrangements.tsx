@@ -1,5 +1,5 @@
 import { Form } from "react-router";
-import { buttonClass, Card, cellClass, Count, numberCellClass, PageHeader, Table } from "~/components/ui";
+import { buttonClass, Card, cellClass, codeCellClass, Count, numberCellClass, PageHeader, Table } from "~/components/ui";
 import { graphql } from "~/gql";
 import { apiClient } from "~/lib/api.server";
 import { getEnv } from "~/lib/context";
@@ -34,18 +34,17 @@ export default function Arrangements({ loaderData }: Route.ComponentProps) {
       <PageHeader
         title="手配待ち"
         badges={<Count>{requests.length}件</Count>}
-        description="WorkOps で承認された、購買手配ありの申請です。選んで発注を作ります。"
         actions={
           requests.length > 0 && (
             <button type="submit" form="arrangement-form" className={buttonClass("primary")}>
-              選んだ申請で発注を作る
+              発注を作成
             </button>
           )
         }
       />
       <Card>
         <Form id="arrangement-form" method="get" action="/orders/new">
-          <Table head={["", "申請ID", "件名", "申請者", "申請種別", "承認日", "関連資産"]} numeric={[1, 5]} empty={requests.length ? undefined : "手配待ちの申請はありません。"}>
+          <Table head={["", "件名", "申請番号", "申請者", "申請種別", "承認日", "対象の資産"]} numeric={[5]} empty={requests.length ? undefined : "手配待ちの申請はありません。"}>
             {requests.map((request) => (
               <tr key={request.id}>
                 <td className={cellClass}>
@@ -54,16 +53,14 @@ export default function Arrangements({ loaderData }: Route.ComponentProps) {
                     <input type="checkbox" name="requests" value={request.id} className="size-4 accent-primary" />
                   </label>
                 </td>
-                <td className={numberCellClass}>{request.requestId}</td>
                 <td className={cellClass}>
-                  <a href={`${workopsWebUrl}/requests/${request.requestId}`} className="text-primary underline">
-                    {request.title}
-                  </a>
+                  <a href={`${workopsWebUrl}/requests/${request.requestId}`}>{request.title}</a>
                 </td>
+                <td className={codeCellClass}>{request.requestId}</td>
                 <td className={cellClass}>{request.requesterName}</td>
                 <td className={cellClass}>{request.requestTypeName}</td>
                 <td className={numberCellClass}>{date(request.approvedAt)}</td>
-                <td className={cellClass}>{request.relatedAssetCode ?? "—"}</td>
+                <td className={codeCellClass}>{request.relatedAssetCode ?? "—"}</td>
               </tr>
             ))}
           </Table>

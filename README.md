@@ -38,31 +38,32 @@ npm run dev:pages
 
 `web/.dev.vars` は置きません。Pages の手元の開発では、`.dev.vars` があると `--env-file` で渡したファイルが読まれないためです。
 
-### Cognito なしで動かす
+### 手元で購買だけを動かす
 
-手元では Cognito のログインを飛ばし、WorkOps の local と同じ疑似ユーザー（既定は kthm-manager）として動かします。
+手元の開発環境では、WorkOps を起動せずに購買だけで動かします。WorkOps とのつなぎ目は、development 環境のときだけモックに置き換えます。
 
-- Web：`web/.env.local` の `LOCAL_LOGIN=1` で、ログインを飛ばします。
-- API：development 環境では、アクセストークンを確かめません。利用者の写しは、手元の workops-api から取ります。利用者を変えるときは、`WORKOPS_LOCAL_COGNITO_SUB` を設定します。
+- ログイン：Cognito のログインを飛ばし、WorkOps の local と同じ疑似ユーザー（既定は kthm-manager）として動かします。
+  - Web：`web/.env.local` の `LOCAL_LOGIN=1` で切り替えます。
+  - API：トークンを確かめません。利用者を変えるときは、`WORKOPS_LOCAL_COGNITO_SUB` を設定します。
+- workops-api：呼ばずに、手元用のスタブ（`api/app/services/workops/local_api_client.rb`）を使います。
+  - 利用者は、WorkOps の local の初期データと同じ人を返します。
+  - 購買状況の通知と受け入れ待ちの登録は、WorkOps へ送らずにログだけ残します。
+- 承認キュー（SQS）：AWS Emulator（AWS 公式のローカルエミュレーター）で代わりを立てます。
+  - AWS Emulator は公式の Dockerfile（`local/aws-emulator/Dockerfile`）から組み立て、API と一緒に起動します。
+  - 止めると中身が消えるため、`aws-emulator-init` が起動のたびに承認キュー（`purchase-approval`）を作ります。
+  - 証明書は `127.0.0.1` 向けにしか作られないため、API は AWS Emulator と同じネットワークに入ります。API の 3000番は `aws-emulator` が公開します。
+- 画面のデータ：`api/db/seeds.rb` が、仕入先・手配待ち・発注済みで一部入荷した発注を入れます（development のときだけ）。
 
 次の順に起動します。
 
-1. WorkOps の MySQL と WorkOps を起動します（workops-web の `docs/setup-and-run.md`）。
-2. workops-api を `local` プロファイルで起動します（同じ文書の「workops-apiの起動」。ポートは 8081）。
-3. 購買の API を起動します。
+1. 購買の API を起動し、初期データを入れます。
 
    ```powershell
    docker compose up -d mysql api
+   docker compose exec api bin/rails db:seed
    ```
 
-   WorkOps からの承認を受け取る SQS は、AWS Emulator（AWS 公式のローカルエミュレーター）で代わりを立てます。
-   - AWS Emulator は公式の Dockerfile（`local/aws-emulator/Dockerfile`）から組み立て、API と一緒に起動します。
-   - 止めると中身が消えるため、`aws-emulator-init` が起動のたびに承認キュー（`purchase-approval`）を作ります。
-   - 証明書は `127.0.0.1` 向けにしか作られないため、API は AWS Emulator と同じネットワークに入ります。API の 3000番は `aws-emulator` が公開します。
-   - 資格情報・設定・CA は、AWS Emulator が `%USERPROFILE%\.aws\emulator\9297` に書き出します。WorkOps も同じものを使います（workops-web の `docs/setup-and-run.md` の「購買への承認の受け渡し（SQS）」）。
-   - 承認は、本番と同じく puma の中の Solid Queue が1分ごとに取り出します。
-
-4. Web を起動します。
+2. Web を起動します。
 
    ```powershell
    cd web

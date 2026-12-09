@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 /**
  * ページの見出し。上にパンくず、見出しの横に状態のバッジや件数、右端に操作を置く（デザインシステムの PageHeader）。
@@ -12,14 +12,14 @@ export function PageHeader({
   badges,
 }: {
   title: string;
-  description?: string;
+  description?: ReactNode;
   actions?: ReactNode;
   breadcrumb?: ReactNode;
   badges?: ReactNode;
 }) {
   return (
     <header className="mb-6">
-      {breadcrumb && <nav className="mb-1 text-caption text-muted-foreground [&_a]:text-muted-foreground [&_a]:underline">{breadcrumb}</nav>}
+      {breadcrumb && <nav className="mb-1 text-caption text-muted-foreground [&_a]:text-primary [&_a]:underline">{breadcrumb}</nav>}
       <div className="flex flex-wrap items-end gap-3">
         <h1 className="text-2xl/[34px] font-bold">{title}</h1>
         {badges && <div className="flex items-center gap-2 pb-1">{badges}</div>}
@@ -39,8 +39,8 @@ export function Card({ title, children, actions }: { title?: string; children: R
   return (
     <section className="mb-6 rounded-md border bg-card">
       {(title || actions) && (
-        <div className="flex items-center justify-between gap-3 border-b-3 border-double border-rule px-4 py-3">
-          {title && <h2 className="font-bold">{title}</h2>}
+        <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+          {title && <h2 className="text-lg/7 font-bold">{title}</h2>}
           {actions}
         </div>
       )}
@@ -57,8 +57,9 @@ const buttonStyles = {
   ghost: "text-foreground hover:bg-accent",
 } as const;
 
+// 使えないボタンは透明度を下げず、破線の枠と muted-foreground で示す（理由は横に文字で書く。デザインシステムの Button）
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-input disabled:bg-card disabled:text-muted-foreground";
 
 /** デザインシステムの Button（高さ40px）。primary は1画面に1つ。danger は取り消せない操作の入口、destructive は確認ダイアログの確定。 */
 export function buttonClass(kind: keyof typeof buttonStyles): string {
@@ -77,13 +78,16 @@ export const inputClass =
 export const fileInputClass =
   "block w-full text-sm text-muted-foreground file:mr-3 file:inline-flex file:h-10 file:cursor-pointer file:rounded-sm file:border file:border-input file:bg-card file:px-4 file:text-sm file:font-bold file:text-foreground hover:file:bg-accent";
 
-/** ラベルつきの入力欄。required で「必須」を添える。 */
+/** 必須の印。ラベルの右に、薄い赤の地に赤の文字の小さなチップで出す（デザインシステムの TextField）。 */
+export const requiredChipClass = "ml-2 inline-block rounded-sm bg-destructive-subtle px-1.5 align-[1px] text-xs/5 font-normal text-destructive";
+
+/** ラベルつきの入力欄。required で「必須」を添える。幅はフォームの最大488pxに収める（デザインシステムの TextField）。 */
 export function Field({ label, children, hint, required }: { label: string; children: ReactNode; hint?: string; required?: boolean }) {
   return (
-    <label className="block">
+    <label className="block max-w-122">
       <span className="mb-1 block text-sm">
         {label}
-        {required && <span className="ml-2 text-xs text-muted-foreground">必須</span>}
+        {required && <span className={requiredChipClass}>必須</span>}
       </span>
       {children}
       {hint && <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>}
@@ -96,12 +100,24 @@ export function FormFooter({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap justify-end gap-2 border-t pt-4">{children}</div>;
 }
 
-/** 操作の結果を知らせる通知。ヘッダーの下の右上に出す。 */
+/** 操作の結果を知らせる通知。ヘッダーの下の右上に出し、7秒で消す。閉じるボタンでも消せる（デザインシステムの Toast）。 */
 export function Toast({ title, description }: { title: string; description?: string }) {
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(false), 7000);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!shown) return null;
   return (
-    <div role="status" className="fixed top-18 right-4 z-10 w-95 max-w-[calc(100%-2rem)] rounded-md bg-card px-4 py-3 text-sm shadow-panel">
-      <b className="block">{title}</b>
-      {description && <p className="text-muted-foreground">{description}</p>}
+    <div role="status" className="fixed top-18 right-4 z-10 flex w-95 max-w-[calc(100%-2rem)] items-start gap-3 rounded-md bg-card px-4 py-3 text-sm shadow-panel">
+      <span className="text-success">✓</span>
+      <div className="flex-1">
+        <p>{title}</p>
+        {description && <p className="text-muted-foreground">{description}</p>}
+      </div>
+      <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setShown(false)}>
+        閉じる
+      </button>
     </div>
   );
 }
@@ -115,7 +131,7 @@ export function ErrorMessage({ message }: { message?: string | null }) {
   );
 }
 
-/** 表。numeric に数値の列（金額・数量・日付）の位置を渡すと、見出しも右寄せにし、縦の桁罫を引く。 */
+/** 表。numeric に数値の列（金額・数量・日付）の位置を渡すと、見出しも右寄せにする。縦罫は引かない。 */
 export function Table({ head, children, empty, numeric }: { head: string[]; children: ReactNode; empty?: string; numeric?: number[] }) {
   return (
     <div className="overflow-x-auto">
@@ -126,7 +142,7 @@ export function Table({ head, children, empty, numeric }: { head: string[]; chil
               <th
                 key={`${index}-${heading}`}
                 scope="col"
-                className={`whitespace-nowrap border-b-3 border-double border-rule bg-muted px-4 py-2 text-caption font-normal text-muted-foreground ${numeric?.includes(index) ? "border-l text-right" : ""}`}
+                className={`whitespace-nowrap border-b-3 border-double border-rule bg-muted px-4 py-2 text-caption font-normal text-muted-foreground ${numeric?.includes(index) ? "text-right" : ""}`}
               >
                 {heading}
               </th>
@@ -135,13 +151,15 @@ export function Table({ head, children, empty, numeric }: { head: string[]; chil
         </thead>
         <tbody className="divide-y">{children}</tbody>
       </table>
-      {empty && <p className="px-4 py-8 text-center text-muted-foreground">{empty}</p>}
+      {empty && <p className="px-4 py-6 text-muted-foreground">{empty}</p>}
     </div>
   );
 }
 
 export const cellClass = "px-4 py-3 align-top";
-export const numberCellClass = "border-l px-4 py-3 text-right font-num tabular-nums align-top";
+export const numberCellClass = "px-4 py-3 text-right font-num tabular-nums align-top";
+/** コード・番号の列。等幅にするが、数値ではないので左寄せで縦罫も引かない。 */
+export const codeCellClass = "px-4 py-3 font-num align-top";
 
 /**
  * 取り消せない操作の前に開く確認ダイアログ。ブラウザ標準の dialog を showModal で開く。
@@ -160,7 +178,11 @@ export function ConfirmDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const open = () => dialogRef.current?.showModal();
+  // 開いたときのフォーカスは「やめる」（data-cancel）に置き、誤って Enter を押しても確定しないようにする
+  const open = () => {
+    dialogRef.current?.showModal();
+    dialogRef.current?.querySelector<HTMLElement>("[data-cancel]")?.focus();
+  };
   const close = () => dialogRef.current?.close();
   return (
     <>
@@ -168,7 +190,7 @@ export function ConfirmDialog({
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
-        className="m-auto w-110 max-w-[calc(100%-2rem)] rounded-md bg-card p-6 text-foreground shadow-panel backdrop:bg-black/50"
+        className="m-auto w-110 max-w-[calc(100%-2rem)] rounded-md bg-card p-6 text-left text-foreground shadow-panel backdrop:bg-black/50"
       >
         <h2 id={titleId} className="text-lg font-bold">{title}</h2>
         {description && <p className="mt-2">{description}</p>}

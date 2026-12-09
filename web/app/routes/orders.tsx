@@ -1,26 +1,26 @@
 import { Form, Link } from "react-router";
 import { StatusBadge } from "~/components/status-badge";
-import { buttonClass, Card, cellClass, inputClass, numberCellClass, PageHeader, Table } from "~/components/ui";
+import { buttonClass, Card, cellClass, codeCellClass, inputClass, numberCellClass, PageHeader, Table } from "~/components/ui";
 import { graphql } from "~/gql";
 import { apiClient } from "~/lib/api.server";
 import { date, orderStatuses, orderStatusLabels, yen } from "~/lib/format";
 import type { Route } from "./+types/orders";
 
-// P-02 発注一覧。状態と仕入先で絞り込む。
+// P-02 発注一覧。状態と仕入先で絞り込む。発注は手配待ちで申請を選んで作る。
 const PurchaseOrdersQuery = graphql(`
   query PurchaseOrders($status: PurchaseOrderStatus, $supplierId: ID) {
     purchaseOrders(status: $status, supplierId: $supplierId) {
       id
       status
-      version
       total
-      createdAt
       orderedAt
       supplier {
         name
       }
       lines {
         itemName
+        quantity
+        receivedQuantity
       }
     }
     suppliers {
@@ -46,7 +46,9 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
   const { purchaseOrders, suppliers, status, supplierId } = loaderData;
   return (
     <>
-      <PageHeader title="発注" />
+      <PageHeader
+        title="発注"
+      />
       <Card>
         {/* 表の上の絞り込み。選んだ値が分かるよう、選択肢に「状態：」「仕入先：」を付ける。 */}
         <Form method="get" className="mb-4 flex flex-wrap items-center gap-2">
@@ -73,25 +75,32 @@ export default function Orders({ loaderData }: Route.ComponentProps) {
             </select>
           </label>
           <button type="submit" className={buttonClass("secondary")}>
-            絞り込む
+            検索
           </button>
         </Form>
-        <Table head={["発注番号", "状態", "仕入先", "品目", "合計（税込）", "作成日", "発注日"]} numeric={[4, 5, 6]} empty={purchaseOrders.length ? undefined : "発注はありません。"}>
+        {/* 状態のバッジには段階だけを出し、入荷の進み具合は「入荷」の列に数で出す */}
+        <Table
+          head={["発注番号", "状態", "入荷", "仕入先", "品目", "合計（税込）", "発注日"]}
+          numeric={[2, 5, 6]}
+          empty={purchaseOrders.length ? undefined : status || supplierId ? "条件に合う発注はありません。" : "発注はありません。"}
+        >
           {purchaseOrders.map((order) => (
             <tr key={order.id}>
-              <td className={cellClass}>
-                <Link to={`/orders/${order.id}`} className="font-medium text-primary underline">
-                  {order.id}
-                </Link>
-                <span className="ml-1 text-xs text-muted-foreground">第{order.version}版</span>
+              <td className={codeCellClass}>
+                <Link to={`/orders/${order.id}`}>{order.id}</Link>
               </td>
               <td className={cellClass}>
                 <StatusBadge status={order.status} />
               </td>
+              <td className={numberCellClass}>
+                {order.lines.reduce((sum, line) => sum + line.receivedQuantity, 0)} / {order.lines.reduce((sum, line) => sum + line.quantity, 0)}
+              </td>
               <td className={cellClass}>{order.supplier.name}</td>
-              <td className={cellClass}>{order.lines.map((line) => line.itemName).join("、")}</td>
+              <td className={cellClass}>
+                {order.lines[0]?.itemName}
+                {order.lines.length > 1 && <span className="text-muted-foreground"> ほか{order.lines.length - 1}件</span>}
+              </td>
               <td className={numberCellClass}>{yen(order.total)}</td>
-              <td className={numberCellClass}>{date(order.createdAt)}</td>
               <td className={numberCellClass}>{date(order.orderedAt)}</td>
             </tr>
           ))}

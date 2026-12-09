@@ -18,8 +18,8 @@ module Purchasing
     end
 
     def update(order, supplier_id:, quote_amount:, lines:, reason:)
-      raise Error, "完了・取消した発注は変更できません。" unless order.draft? || order.ordered?
-      raise Error, "入荷のある発注は変更できません。" if order.receipts.exists?
+      raise Error, "完了・取消した発注は編集できません。" unless order.draft? || order.ordered?
+      raise Error, "入荷のある発注は編集できません。" if order.receipts.exists?
       raise Error, "変更の理由を入力してください。" if reason.blank?
 
       before = order.lines.map(&:arrangement_request)
@@ -46,7 +46,7 @@ module Purchasing
     # 取消は購買管理者だけ。入荷済みの分は残し、未入荷の分だけを打ち切る。
     def cancel(order, reason:)
       raise Forbidden unless @user.purchase_manager?
-      raise Error, "作成中か発注済の発注だけを取消できます。" unless order.draft? || order.ordered?
+      raise Error, "作成中か発注済の発注だけ取り消せます。" unless order.draft? || order.ordered?
 
       close_remaining(order, PurchaseOrderEvent::CANCEL, reason) do
         order.update!(status: PurchaseOrder::CANCELLED, cancelled_at: Time.current)
@@ -55,7 +55,7 @@ module Purchasing
 
     # 残りを待たずに、入荷を締める。
     def complete_delivery(order, reason:)
-      raise Error, "発注済の発注だけを納入完了にできます。" unless order.ordered?
+      raise Error, "発注済の発注だけ入荷を締められます。" unless order.ordered?
 
       close_remaining(order, PurchaseOrderEvent::COMPLETE_DELIVERY, reason) do
         order.update!(status: PurchaseOrder::COMPLETED, completed_at: Time.current)
@@ -78,7 +78,7 @@ module Purchasing
 
     def find_supplier(supplier_id)
       supplier = Supplier.of_company(@user.company_id).active.find_by(id: supplier_id)
-      raise Error, "仕入先を選んでください。" unless supplier
+      raise Error, "仕入先を選択してください。" unless supplier
 
       supplier
     end

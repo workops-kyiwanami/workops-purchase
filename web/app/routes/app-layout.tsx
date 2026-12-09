@@ -49,9 +49,10 @@ function sideClass({ isActive }: { isActive: boolean }) {
   }`;
 }
 
+/** 左パネルの件数。色を使わず、muted-foreground の12px等幅で添える（デザインシステムの ws-count）。 */
 function Count({ value }: { value: number }) {
   if (value === 0) return null;
-  return <span className="ml-auto rounded-full bg-warning-subtle px-2 font-num text-xs font-bold text-warning">{value}</span>;
+  return <span className="ml-auto font-num text-xs text-muted-foreground">{value}</span>;
 }
 
 export default function AppLayout({ loaderData }: Route.ComponentProps) {

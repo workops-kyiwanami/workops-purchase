@@ -34,9 +34,9 @@ module Purchasing
     def reverse(receipt, reason:)
       raise Forbidden unless @user.purchase_manager?
       raise Error, "理由を入力してください。" if reason.blank?
-      raise Error, "逆記録は打ち消せません。" if receipt.reversal?
-      raise Error, "すでに逆記録した入荷です。" if receipt.reversed?
-      raise Error, "検収した入荷は逆記録できません。" if receipt.inspected?
+      raise Error, "入荷の取り消しは取り消せません。" if receipt.reversal?
+      raise Error, "この入荷はすでに取り消しています。" if receipt.reversed?
+      raise Error, "検収した入荷は取り消せません。" if receipt.inspected?
 
       order = receipt.purchase_order_line.purchase_order
       ApplicationRecord.transaction do

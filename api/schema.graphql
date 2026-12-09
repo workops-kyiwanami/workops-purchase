@@ -132,7 +132,7 @@ enum PurchaseStatus {
   DELIVERED
 
   """
-  発注済
+  手配中
   """
   ORDERED
 }

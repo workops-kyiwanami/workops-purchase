@@ -119,6 +119,22 @@
   a {
     text-underline-offset: 3px;
   }
+  /* 押せるものは指の形のカーソルにする（Tailwind v4 の preflight はボタンを矢印のままにするため）。使えないボタンは除く */
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  /* 表：行全体は押せないため、行にホバーの背景を付けない。リンクは primary で、ポインターを乗せたときだけ下線（デザインシステムの DataTable） */
+  table a {
+    color: var(--primary);
+  }
+  table a:hover {
+    text-decoration: underline;
+  }
   h1,
   h2 {
     font-feature-settings: "palt";

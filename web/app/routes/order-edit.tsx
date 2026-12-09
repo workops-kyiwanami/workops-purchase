@@ -83,7 +83,7 @@ export default function OrderEdit({ loaderData, actionData }: Route.ComponentPro
   return (
     <>
       <PageHeader
-        title={`発注 ${order.id} を編集`}
+        title={`発注 ${order.id} の編集`}
         breadcrumb={
           <>
             <Link to="/orders">発注</Link> ／ <Link to={`/orders/${order.id}`}>発注 {order.id}</Link> ／ 編集

@@ -5,7 +5,7 @@ import { apiClient, mutate } from "~/lib/api.server";
 import { today } from "~/lib/format";
 import type { Route } from "./+types/order-receipts";
 
-// P-05 入荷の登録。明細ごとに入荷数を入れる（分納）。一括入荷で残りを全部入れる。
+// P-05 入荷の登録。明細ごとに入荷数を入れる（分納）。「残りを入れる」で入力欄に残りの数を入れてから登録する。
 const ReceiptOrderQuery = graphql(`
   query ReceiptOrder($id: ID!) {
     purchaseOrder(id: $id) {
@@ -33,14 +33,6 @@ const RecordReceiptsMutation = graphql(`
   }
 `);
 
-const ReceiveAllRemainingMutation = graphql(`
-  mutation ReceiveAllRemaining($id: ID!, $receivedOn: ISO8601Date!) {
-    receiveAllRemaining(purchaseOrderId: $id, receivedOn: $receivedOn) {
-      id
-    }
-  }
-`);
-
 export async function loader({ params, context }: Route.LoaderArgs) {
   const { purchaseOrder } = await apiClient(context).request(ReceiptOrderQuery, { id: params.id });
   if (!purchaseOrder) throw new Response("発注が見つかりません。", { status: 404 });
@@ -51,19 +43,16 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   const form = await request.formData();
   const receivedOn = String(form.get("receivedOn"));
   const client = apiClient(context);
-  const result =
-    form.get("intent") === "all"
-      ? await mutate(() => client.request(ReceiveAllRemainingMutation, { id: params.id, receivedOn }))
-      : await mutate(() =>
-          client.request(RecordReceiptsMutation, {
-            id: params.id,
-            receivedOn,
-            // 入荷数は明細ごとに「quantity-明細ID」で届く。残りのない明細は入力欄を出さないため届かない。
-            receipts: [...form.entries()]
-              .filter(([name, value]) => name.startsWith("quantity-") && Number(value) > 0)
-              .map(([name, value]) => ({ lineId: name.slice("quantity-".length), quantity: Number(value) })),
-          }),
-        );
+  const result = await mutate(() =>
+    client.request(RecordReceiptsMutation, {
+      id: params.id,
+      receivedOn,
+      // 入荷数は明細ごとに「quantity-明細ID」で届く。残りのない明細は入力欄を出さないため届かない。
+      receipts: [...form.entries()]
+        .filter(([name, value]) => name.startsWith("quantity-") && Number(value) > 0)
+        .map(([name, value]) => ({ lineId: name.slice("quantity-".length), quantity: Number(value) })),
+    }),
+  );
   if (!result.ok) return { error: result.error };
   return redirect(`/orders/${params.id}`);
 }
@@ -73,7 +62,7 @@ export default function OrderReceipts({ loaderData, actionData }: Route.Componen
   return (
     <>
       <PageHeader
-        title={`発注 ${order.id} の入荷`}
+        title="入荷の登録"
         breadcrumb={
           <>
             <Link to="/orders">発注</Link> ／ <Link to={`/orders/${order.id}`}>発注 {order.id}</Link> ／ 入荷の登録
@@ -83,7 +72,7 @@ export default function OrderReceipts({ loaderData, actionData }: Route.Componen
       <ErrorMessage message={actionData?.error} />
       {order.status !== "ORDERED" ? (
         <Card>
-          <p className="text-sm">発注済の発注だけに入荷を登録できます。</p>
+          <p className="text-sm">発注済の発注だけ入荷を登録できます。</p>
         </Card>
       ) : (
         <Form method="post">
@@ -101,9 +90,10 @@ export default function OrderReceipts({ loaderData, actionData }: Route.Componen
                   <td className={numberCellClass}>{line.receivedQuantity}</td>
                   <td className={numberCellClass}>{line.remainingQuantity}</td>
                   <td className={cellClass}>
-                    {line.remainingQuantity > 0 && (
+                    {line.remainingQuantity > 0 ? (
                       <label>
                         <span className="sr-only">{line.itemName}の今回の入荷数</span>
+                        {/* inputClass の w-full と幅がぶつからないよう、幅は置き換えて付ける */}
                         <input
                           name={`quantity-${line.id}`}
                           type="number"
@@ -111,9 +101,12 @@ export default function OrderReceipts({ loaderData, actionData }: Route.Componen
                           max={line.remainingQuantity}
                           step={1}
                           defaultValue={0}
-                          className={`${inputClass} w-24 font-num`}
+                          data-remaining
+                          className={`${inputClass.replace("w-full", "w-24")} font-num`}
                         />
                       </label>
+                    ) : (
+                      <span className="text-muted-foreground">入荷済</span>
                     )}
                   </td>
                 </tr>
@@ -124,11 +117,20 @@ export default function OrderReceipts({ loaderData, actionData }: Route.Componen
             <Link to={`/orders/${order.id}`} className={buttonClass("secondary")}>
               やめる
             </Link>
-            <button type="submit" name="intent" value="all" className={buttonClass("secondary")}>
-              残りを一括入荷する
+            {/* 残りの数を入力欄に入れるだけ。登録は「入荷を登録」で行う */}
+            <button
+              type="button"
+              onClick={(event) =>
+                event.currentTarget.form
+                  ?.querySelectorAll<HTMLInputElement>("input[data-remaining]")
+                  .forEach((input) => (input.value = input.max))
+              }
+              className={buttonClass("secondary")}
+            >
+              残りを入れる
             </button>
-            <button type="submit" name="intent" value="record" className={buttonClass("primary")}>
-              入荷を登録する
+            <button type="submit" className={buttonClass("primary")}>
+              入荷を登録
             </button>
           </FormFooter>
         </Form>

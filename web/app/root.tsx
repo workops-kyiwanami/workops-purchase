@@ -35,7 +35,7 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let title = "エラーが起きました";
+  let title = "処理を完了できませんでした";
   let detail = "時間をおいてやり直してください。";
   if (isRouteErrorResponse(error)) {
     title = error.status === 404 ? "ページが見つかりません" : title;
@@ -45,8 +45,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <main className="mx-auto max-w-xl p-10">
       <h1 className="text-xl font-bold">{title}</h1>
       <p className="mt-3 text-muted-foreground">{detail}</p>
-      <a href="/" className="mt-6 inline-block font-bold text-primary underline">
-        手配待ち一覧へ
+      <a href="/" className="mt-6 inline-block text-primary underline">
+        手配待ちへ戻る
       </a>
     </main>
   );

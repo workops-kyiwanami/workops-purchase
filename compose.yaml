@@ -61,8 +61,6 @@ services:
       DB_HOST: mysql
       DB_USERNAME: root
       DB_PASSWORD: purchase
-      # 手元の workops-api（local プロファイル、ホストの 8081）。
-      WORKOPS_API_BASE_URL: http://host.docker.internal:8081
       APPROVAL_QUEUE_URL: https://127.0.0.1:9297/000000000000/purchase-approval
       # 本番と同じく、puma の中で Solid Queue を動かし、承認を定期的に取り出す。
       SOLID_QUEUE_IN_PUMA: "1"

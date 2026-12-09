@@ -1,5 +1,5 @@
 import { Form, redirect } from "react-router";
-import { Badge, buttonClass, Card, cellClass, ConfirmDialog, ErrorMessage, Field, inputClass, PageHeader, Table } from "~/components/ui";
+import { Badge, buttonClass, Card, cellClass, codeCellClass, ConfirmDialog, ErrorMessage, Field, inputClass, PageHeader, smallButtonClass, Table } from "~/components/ui";
 import { graphql } from "~/gql";
 import { apiClient, mutate } from "~/lib/api.server";
 import type { Route } from "./+types/suppliers";
@@ -63,15 +63,18 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 type Supplier = Route.ComponentProps["loaderData"]["suppliers"][number];
 
-/** 仕入先の登録・編集のダイアログ。supplier を渡すと編集になる。 */
+/**
+ * 仕入先の登録・編集のダイアログ（デザインシステムの「入力用のダイアログ」）。supplier を渡すと編集になる。
+ * 開いたときのフォーカスは最初の入力欄に置く（showModal の既定の動き）。
+ */
 function SupplierDialog({ supplier }: { supplier?: Supplier }) {
   return (
     <ConfirmDialog
-      title={supplier ? "仕入先を編集" : "仕入先を登録"}
+      title={supplier ? "仕入先の編集" : "仕入先の登録"}
       trigger={(open) =>
         supplier ? (
-          <button type="button" onClick={open} className="text-left font-normal text-primary hover:underline">
-            {supplier.name}
+          <button type="button" onClick={open} className={smallButtonClass("ghost")}>
+            編集
           </button>
         ) : (
           <button type="button" onClick={open} className={buttonClass("primary")}>
@@ -84,14 +87,14 @@ function SupplierDialog({ supplier }: { supplier?: Supplier }) {
         <Form method="post" onSubmit={close} className="space-y-4">
           <input type="hidden" name="intent" value={supplier ? "update" : "create"} />
           {supplier && <input type="hidden" name="id" value={supplier.id} />}
-          <Field label="名称" required>
+          <Field label="仕入先名" required>
             <input name="name" required maxLength={100} defaultValue={supplier?.name} className={inputClass} />
           </Field>
-          <Field label="登録番号" hint="適格請求書発行事業者の登録番号です。任意です。">
+          <Field label="インボイスの登録番号">
             <input
               name="registrationNumber"
               pattern="T\d{13}"
-              placeholder="T と13桁の数字"
+              placeholder="T1234567890123"
               defaultValue={supplier?.registrationNumber ?? ""}
               className={`${inputClass} font-num`}
             />
@@ -99,7 +102,7 @@ function SupplierDialog({ supplier }: { supplier?: Supplier }) {
           {supplier && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="isActive" defaultChecked={supplier.isActive} className="size-4 accent-primary" />
-              有効（外すと、発注の作成で選べなくなります）
+              有効
             </label>
           )}
           <div className="flex justify-end gap-2">
@@ -119,18 +122,19 @@ function SupplierDialog({ supplier }: { supplier?: Supplier }) {
 export default function Suppliers({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <>
-      <PageHeader title="仕入先" description="仕入先の名簿です。仕入先はログインしません。" actions={<SupplierDialog />} />
+      <PageHeader title="仕入先" actions={<SupplierDialog />} />
       <ErrorMessage message={actionData?.error} />
       <Card>
-        <Table head={["名称", "登録番号", "状態"]} empty={loaderData.suppliers.length ? undefined : "仕入先はまだありません。"}>
+        <Table head={["仕入先名", "インボイスの登録番号", "状態", ""]} empty={loaderData.suppliers.length ? undefined : "仕入先はまだありません。"}>
           {loaderData.suppliers.map((supplier) => (
             <tr key={supplier.id} className={supplier.isActive ? undefined : "text-muted-foreground"}>
-              <td className={cellClass}>
-                <SupplierDialog supplier={supplier} />
-              </td>
-              <td className={`${cellClass} font-num`}>{supplier.registrationNumber ?? "—"}</td>
+              <td className={cellClass}>{supplier.name}</td>
+              <td className={codeCellClass}>{supplier.registrationNumber ?? "—"}</td>
               <td className={cellClass}>
                 {supplier.isActive ? <Badge tone="success">有効</Badge> : <Badge tone="closed">無効</Badge>}
+              </td>
+              <td className={`${cellClass} text-right`}>
+                <SupplierDialog supplier={supplier} />
               </td>
             </tr>
           ))}

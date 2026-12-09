@@ -8,6 +8,6 @@ class PurchaseSchema < GraphQL::Schema
     raise GraphQL::ExecutionError, error.record.errors.full_messages.join("、")
   end
   rescue_from(Workops::ApiClient::Error) do |_error|
-    raise GraphQL::ExecutionError, "WorkOps に送れませんでした。時間をおいてやり直してください。"
+    raise GraphQL::ExecutionError, "処理を完了できませんでした。時間をおいてやり直してください。"
   end
 end
