@@ -2,3 +2,9 @@ production:
   receive_approvals:
     class: ReceiveApprovalsJob
     schedule: every minute
+
+# 手元でも、AWS Emulator の承認キューから取り出す。
+development:
+  receive_approvals:
+    class: ReceiveApprovalsJob
+    schedule: every minute

@@ -1,4 +1,16 @@
 # 手元の開発とテスト。Ruby は手元に入れず、ruby:3.4 のコンテナで動かす。
+# SQS は AWS Emulator（AWS 公式のローカルエミュレーター）で代わりを立てる。
+
+# AWS Emulator の証明書は 127.0.0.1 向けにしか作られないため、api と初期化は AWS Emulator と同じネットワークに入り、
+# https://127.0.0.1:9297 でつなぐ。資格情報・設定・CA は、起動のたびに AWS Emulator が下のフォルダに書き出す。
+x-aws-emulator-client: &aws-emulator-client
+  AWS_REGION: ap-northeast-1
+  AWS_ENDPOINT_URL_SQS: https://127.0.0.1:9297
+  AWS_SHARED_CREDENTIALS_FILE: /emulator/9297/emulator_credentials
+  AWS_CONFIG_FILE: /emulator/9297/config
+  AWS_CA_BUNDLE: /emulator/9297/ca.pem
+  AWS_EC2_METADATA_DISABLED: "true"
+
 services:
   mysql:
     image: mysql:8.4
@@ -14,23 +26,51 @@ services:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -ppurchase --silent"]
       interval: 5s
       retries: 20
+  aws-emulator:
+    build: ./local/aws-emulator
+    command: ["-p", "9297", "--telemetry", "off"]
+    mem_limit: 2g
+    memswap_limit: 2g
+    volumes:
+      # ホストの WorkOps も、同じ資格情報とトラストストアを使う。
+      - ${USERPROFILE}/.aws/emulator:/home/emulator/.aws/emulator
+    ports:
+      - "127.0.0.1:9297:9297"
+      # api はこのサービスのネットワークに入るため、api のポートもここで公開する。
+      - "3000:3000"
+  aws-emulator-init:
+    image: amazon/aws-cli:2.43.5
+    network_mode: service:aws-emulator
+    entrypoint: ["bash", "/create-queues.sh"]
+    environment: *aws-emulator-client
+    volumes:
+      - ${USERPROFILE}/.aws/emulator:/emulator:ro
+      - ./local/aws-emulator/create-queues.sh:/create-queues.sh:ro
+    depends_on:
+      - aws-emulator
   api:
     image: ruby:3.4
     working_dir: /app
+    network_mode: service:aws-emulator
     volumes:
       - ./api:/app
       - bundle:/usr/local/bundle
+      - ${USERPROFILE}/.aws/emulator:/emulator:ro
     environment:
+      <<: *aws-emulator-client
       DB_HOST: mysql
       DB_USERNAME: root
       DB_PASSWORD: purchase
       # 手元の workops-api（local プロファイル、ホストの 8081）。
       WORKOPS_API_BASE_URL: http://host.docker.internal:8081
+      APPROVAL_QUEUE_URL: https://127.0.0.1:9297/000000000000/purchase-approval
+      # 本番と同じく、puma の中で Solid Queue を動かし、承認を定期的に取り出す。
+      SOLID_QUEUE_IN_PUMA: "1"
     depends_on:
       mysql:
         condition: service_healthy
-    ports:
-      - "3000:3000"
+      aws-emulator-init:
+        condition: service_completed_successfully
     command: bash -c "apt-get update -qq && apt-get install -y -qq fonts-ipaexfont-gothic >/dev/null && bundle install && bin/rails db:prepare && bin/rails server -b 0.0.0.0"
 volumes:
   bundle:

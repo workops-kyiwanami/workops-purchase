@@ -55,6 +55,13 @@ npm run dev:pages
    docker compose up -d mysql api
    ```
 
+   WorkOps からの承認を受け取る SQS は、AWS Emulator（AWS 公式のローカルエミュレーター）で代わりを立てます。
+   - AWS Emulator は公式の Dockerfile（`local/aws-emulator/Dockerfile`）から組み立て、API と一緒に起動します。
+   - 止めると中身が消えるため、`aws-emulator-init` が起動のたびに承認キュー（`purchase-approval`）を作ります。
+   - 証明書は `127.0.0.1` 向けにしか作られないため、API は AWS Emulator と同じネットワークに入ります。API の 3000番は `aws-emulator` が公開します。
+   - 資格情報・設定・CA は、AWS Emulator が `%USERPROFILE%\.aws\emulator\9297` に書き出します。WorkOps も同じものを使います（workops-web の `docs/setup-and-run.md` の「購買への承認の受け渡し（SQS）」）。
+   - 承認は、本番と同じく puma の中の Solid Queue が1分ごとに取り出します。
+
 4. Web を起動します。
 
    ```powershell
