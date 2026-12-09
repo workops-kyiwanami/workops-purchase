@@ -33,6 +33,7 @@ describe("手元のログイン", () => {
     COGNITO_CLIENT_ID: "client",
     COGNITO_CLIENT_SECRET: "secret",
     SESSION_SECRET: "session-secret",
+    WORKOPS_WEB_URL: "http://localhost:8080",
   };
   const request = new Request("http://localhost:8788/orders/1");
 
